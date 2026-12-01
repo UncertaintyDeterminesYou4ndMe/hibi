@@ -489,8 +489,8 @@ func todayTexts(a *app) []string {
 }
 
 // The header keeps its height in every timer state: a header that changed
-// height would resize the panel, which macOS animates. Only the focus
-// hamster above the list comes and goes, with a focus session.
+// height would resize the panel, which macOS animates. Its hamster changes
+// with the state instead.
 func TestPanelHeaderKeepsItsHeight(t *testing.T) {
 	a, tt := newPanelTestApp(t)
 	if err := a.store.Add("第一项待办", todo.Today); err != nil {
@@ -507,27 +507,25 @@ func TestPanelHeaderKeepsItsHeight(t *testing.T) {
 		}
 		return r.Y
 	}
-	idle := firstRow()
-	a.pomodoro.Start(30)
-	focus := firstRow()
-	hamster, ok := tt.Find("仓鼠陪你专注")
-	if !ok || hamster.Y+hamster.H > focus {
-		t.Fatalf("the focus hamster is not above the list: %+v, list at %v", hamster, focus)
-	}
+	want := firstRow()
 	for _, step := range []struct {
-		state string
-		do    func()
-		want  float32
+		state   string
+		do      func()
+		hamster string
 	}{
-		{"paused", a.pomodoro.Pause, focus},
-		{"resumed", a.pomodoro.Resume, focus},
-		{"break pending", func() { finishCountdown(a.pomodoro) }, idle},
-		{"break", a.pomodoro.StartBreak, idle},
-		{"idle", a.pomodoro.Stop, idle},
+		{"focus", func() { a.pomodoro.Start(30) }, "仓鼠陪你专注"},
+		{"paused", a.pomodoro.Pause, "仓鼠陪你专注"},
+		{"resumed", a.pomodoro.Resume, "仓鼠陪你专注"},
+		{"break pending", func() { finishCountdown(a.pomodoro) }, "上个厕所，倒杯水，走一走。"},
+		{"break", a.pomodoro.StartBreak, "上个厕所，倒杯水，走一走。"},
+		{"idle", a.pomodoro.Stop, "没在计时，仓鼠喝口水"},
 	} {
 		step.do()
-		if got := firstRow(); got != step.want {
-			t.Errorf("%s: the list starts at %v, not %v", step.state, got, step.want)
+		if got := firstRow(); got != want {
+			t.Errorf("%s: the list starts at %v, not %v", step.state, got, want)
+		}
+		if _, ok := tt.Find(step.hamster); !ok {
+			t.Errorf("%s: no hamster says %q", step.state, step.hamster)
 		}
 	}
 }

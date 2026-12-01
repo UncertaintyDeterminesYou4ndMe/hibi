@@ -1161,3 +1161,13 @@ func HamsterFocusing() string { return In(i18n.Locale()).HamsterFocusing() }
 func (msgs Messages) HamsterFocusing() string {
 	return Catalog.Format(msgs.locale, "hamsterFocusing", nil)
 }
+
+// HamsterIdle says "The hamster is having a drink while nothing is timed"
+// in the language the app shows.
+func HamsterIdle() string { return In(i18n.Locale()).HamsterIdle() }
+
+// HamsterIdle says "The hamster is having a drink while nothing is timed"
+// in the language of msgs.
+func (msgs Messages) HamsterIdle() string {
+	return Catalog.Format(msgs.locale, "hamsterIdle", nil)
+}

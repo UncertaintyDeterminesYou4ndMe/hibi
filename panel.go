@@ -41,11 +41,6 @@ func (a *app) panelView(c *ui.Context) {
 			// (listKeys); out of Tab's way, and the selected row shows it.
 			list := ui.Column(c.Key("tasks")).Padding(8).Gap(10).Focusable().TabStop(false).FocusRing(false).Bind(&a.listHandle)
 			list.Children(func() {
-				if timer.Phase == phaseFocus || timer.Phase == phasePaused {
-					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-						ui.Image(c, hamsterFocus).Size(56, 56).Fit(ui.Contain).Label(locales.HamsterFocusing())
-					})
-				}
 				a.sectionsView(c, p, data, timer)
 				if a.showHelp {
 					a.helpView(c, p)
@@ -67,8 +62,32 @@ func (a *app) panelView(c *ui.Context) {
 // prompt's text button.
 const timerRowHeight = 19
 
+// headerHamster is the hamster in the panel's header, as the timer goes:
+// focusing, doing what the break prompt suggests while a break is due or
+// runs, and drinking water while nothing is timed.
+func headerHamster(timer pomodoroSnapshot) (*ui.Bitmap, string) {
+	switch timer.Phase {
+	case phaseFocus, phasePaused:
+		return hamsterFocus, locales.HamsterFocusing()
+	case phaseBreakPending, phaseBreak:
+		tip, hamster := breakAdvice(max(timer.StreakSeconds/60, timer.SessionFocusMinutes))
+		return hamster, tip
+	}
+	return hamsterDrink, locales.HamsterIdle()
+}
+
 func (a *app) headerView(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot) {
-	ui.Column(c).Padding(11, 14, 9, 14).Gap(7).Children(func() {
+	// The hamster spans both lines, so the header keeps one height in every
+	// timer state.
+	ui.Row(c).Padding(9, 14, 9, 10).Gap(10).AlignItems(ui.Center).Children(func() {
+		hamster, label := headerHamster(timer)
+		ui.Image(c, hamster).Size(48, 48).Fit(ui.Contain).Label(label).Tooltip(label)
+		a.headerLines(c, p, data, timer)
+	})
+}
+
+func (a *app) headerLines(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot) {
+	ui.Column(c).Grow(1).Gap(7).Children(func() {
 		ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, locales.TierToday()).FontSize(13).FontWeight(600).TextColor(p.Ink)
 			ui.Text(c, headerDate(c.Locale(), data.TodayDate)).FontSize(11).TextColor(p.Muted)
@@ -142,7 +161,6 @@ func (a *app) pomodoroView(c *ui.Context, p palette, timer pomodoroSnapshot) {
 		})
 	case phaseBreakPending:
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			glyph(c, "", icons.cat, 14, p.Muted)
 			ui.Text(c, locales.BreakDue()).FontSize(10).FontWeight(600)
 			if textButton(c, "", nil, locales.Start(), locales.StartBreak(), p).Clicked() {
 				a.pomodoro.StartBreak()
@@ -153,7 +171,6 @@ func (a *app) pomodoroView(c *ui.Context, p palette, timer pomodoroSnapshot) {
 		})
 	case phaseBreak:
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			glyph(c, "", icons.catAsleep, 14, p.Muted)
 			ui.Text(c, timer.TimeString()).Font("Menlo").FontSize(11).TextColor(p.Muted)
 			if iconButton(c, "arrow.right", icons.arrow, locales.SkipBreak(), p).Clicked() {
 				a.pomodoro.Skip()
