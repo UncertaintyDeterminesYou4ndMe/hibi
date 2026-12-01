@@ -613,7 +613,7 @@ func (a *app) ShowBreakPrompt(focusMinutes, restMinutes int) {
 	// Closing the panel may have hidden Hibi; a hidden app shows no window.
 	mygo.App.Show()
 	prompt := mygo.NewWindow(mygo.WindowOptions{
-		Title: locales.PromptTitle(), Width: 320, Height: 260,
+		Title: locales.PromptTitle(), Width: 320, Height: 280,
 		DisableResize: true, DisableMinimize: true, DisableMaximize: true,
 		DisableFullScreen: true, AlwaysOnTop: true, SkipTaskbar: true, Panel: true, Frameless: true,
 		BackgroundColor: "light-dark(#f5f5f3, #111113)",

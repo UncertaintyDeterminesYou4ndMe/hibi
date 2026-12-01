@@ -1151,3 +1151,13 @@ func TipVeryLong() string { return In(i18n.Locale()).TipVeryLong() }
 func (msgs Messages) TipVeryLong() string {
 	return Catalog.Format(msgs.locale, "tipVeryLong", nil)
 }
+
+// HamsterFocusing says "The hamster is focusing with you"
+// in the language the app shows.
+func HamsterFocusing() string { return In(i18n.Locale()).HamsterFocusing() }
+
+// HamsterFocusing says "The hamster is focusing with you"
+// in the language of msgs.
+func (msgs Messages) HamsterFocusing() string {
+	return Catalog.Format(msgs.locale, "hamsterFocusing", nil)
+}

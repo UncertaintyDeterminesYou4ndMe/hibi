@@ -41,6 +41,11 @@ func (a *app) panelView(c *ui.Context) {
 			// (listKeys); out of Tab's way, and the selected row shows it.
 			list := ui.Column(c.Key("tasks")).Padding(8).Gap(10).Focusable().TabStop(false).FocusRing(false).Bind(&a.listHandle)
 			list.Children(func() {
+				if timer.Phase == phaseFocus || timer.Phase == phasePaused {
+					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+						ui.Image(c, hamsterFocus).Size(56, 56).Fit(ui.Contain).Label(locales.HamsterFocusing())
+					})
+				}
 				a.sectionsView(c, p, data, timer)
 				if a.showHelp {
 					a.helpView(c, p)
@@ -699,9 +704,10 @@ func (a *app) breakPromptView(c *ui.Context) {
 	p := applyPalette(c)
 	timer := a.pomodoro.Snapshot()
 	streak := timer.StreakSeconds / 60
+	tip, hamster := breakAdvice(max(streak, timer.SessionFocusMinutes))
 	ui.Column(c).Fill().Background(p.Paper).Children(func() {
-		ui.Column(c).Padding(16).Center().Gap(9).Background(p.Paper).Children(func() {
-			glyph(c, "", icons.cat, 26, p.Muted)
+		ui.Column(c).Padding(14, 16, 12, 16).Center().Gap(6).Background(p.Paper).Children(func() {
+			ui.Image(c, hamster).Size(64, 64).Fit(ui.Contain)
 			ui.Text(c, locales.PromptTitle()).FontSize(16).FontWeight(600).TextColor(p.Ink)
 		})
 		rule(c, p, 1)
@@ -714,7 +720,7 @@ func (a *app) breakPromptView(c *ui.Context) {
 				}
 			})
 			ui.Column(c).Center().Gap(3).Children(func() {
-				ui.Text(c, breakTip(max(streak, timer.SessionFocusMinutes))).FontSize(12).TextColor(p.Ink).TextAlign(ui.Center)
+				ui.Text(c, tip).FontSize(12).TextColor(p.Ink).TextAlign(ui.Center)
 				ui.Text(c, locales.PromptRest(breakMinutes)).FontSize(11).TextColor(p.Muted)
 			})
 			ui.Row(c).Gap(12).Children(func() {
@@ -729,18 +735,19 @@ func (a *app) breakPromptView(c *ui.Context) {
 	})
 }
 
-// breakTip suggests what to do in the break after minutes of focus in a
-// row: the longer the user sat, the more the body needs.
-func breakTip(minutes int) string {
+// breakAdvice suggests what to do in the break after minutes of focus in
+// a row, and the hamster that shows it: the longer the user sat, the more
+// the body needs.
+func breakAdvice(minutes int) (string, *ui.Bitmap) {
 	switch {
 	case minutes < 45:
-		return locales.TipShort()
+		return locales.TipShort(), hamsterDrink
 	case minutes < 90:
-		return locales.TipMedium()
+		return locales.TipMedium(), hamsterEyes
 	case minutes < 150:
-		return locales.TipLong()
+		return locales.TipLong(), hamsterStretch
 	}
-	return locales.TipVeryLong()
+	return locales.TipVeryLong(), hamsterStretch
 }
 
 // tierName is a tier's name as the panel shows it.
