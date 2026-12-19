@@ -618,6 +618,29 @@ func TestTrayTitleShowsNoTimeLeft(t *testing.T) {
 	}
 }
 
+// Where the tray shows no title (Windows), the tooltip says what it would:
+// the phase, or the open tasks in words, and why the cat is tired.
+func TestTrayTooltipSaysTheTitle(t *testing.T) {
+	for _, tc := range []struct {
+		snapshot pomodoroSnapshot
+		open     int
+		mood     catMood
+		moodTip  string
+		want     string
+	}{
+		{pomodoroSnapshot{Phase: phaseIdle}, 0, moodAwake, "", "Hibi — 点击打开待办"},
+		{pomodoroSnapshot{Phase: phaseIdle}, 3, moodAwake, "", "Hibi — 今日还剩 3 项"},
+		{pomodoroSnapshot{Phase: phaseFocus}, 3, moodAwake, "", "Hibi — 点击打开待办"},
+		{pomodoroSnapshot{Phase: phaseBreakPending}, 3, moodTired, "有点累了：久坐 30 分钟", "Hibi — 该休息了\n有点累了：久坐 30 分钟"},
+		{pomodoroSnapshot{Phase: phaseBreak}, 3, moodAsleep, "休息中", "Hibi — 休息"},
+	} {
+		got := trayTooltipFor(trayStatus(tc.snapshot, tc.open), tc.mood, tc.moodTip)
+		if got != tc.want {
+			t.Errorf("tooltip(%v, %d) = %q, want %q", tc.snapshot.Phase, tc.open, got, tc.want)
+		}
+	}
+}
+
 // Each mood has its own menu bar icon, 16 points at 2x.
 func TestTrayCatHasAnIconForEachMood(t *testing.T) {
 	seen := map[string]catMood{}

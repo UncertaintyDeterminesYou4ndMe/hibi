@@ -3,10 +3,13 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/internal/todo"
+	"github.com/UncertaintyDeterminesYou4ndMe/hibi/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -526,6 +529,160 @@ func TestPanelHeaderKeepsItsHeight(t *testing.T) {
 		}
 		if _, ok := tt.Find(step.hamster); !ok {
 			t.Errorf("%s: no hamster says %q", step.state, step.hamster)
+		}
+	}
+}
+
+// The help names the keys as this system's keyboard has them, the global
+// shortcut only while one is registered, and where the todos are.
+func TestHelpNamesThisSystemsKeys(t *testing.T) {
+	a, tt := newPanelTestApp(t)
+	a.hotkey = "Ctrl+Alt+H"
+	a.showHelp = true
+	tt.SetSize(panelWidth, 680)
+	keys := keysFor(runtime.GOOS)
+	for _, line := range []string{
+		locales.Help1(hotkeyLabel("Ctrl+Alt+H", runtime.GOOS)),
+		locales.Help2(keys.enter, keys.altEnter, keys.cmdEnter),
+		locales.Help3(keys.enter, keys.cmdDelete),
+		locales.Help4(keys.cmdArrows),
+	} {
+		if !tt.HasText(line) {
+			t.Errorf("help is missing %q: %q", line, tt.Texts())
+		}
+	}
+	if !slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, a.store.Path()) || strings.Contains(s, "~/todos.md") }) {
+		t.Errorf("help does not say where the todos are: %q", tt.Texts())
+	}
+	a.hotkey = ""
+	if err := tt.Click("添加待办"); err != nil { // redraw
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, "在任何应用里打开 Hibi") }) {
+		t.Errorf("help names a shortcut that is off")
+	}
+}
+
+// The settings as Windows shows them: no switch for videos and calls, which
+// it cannot notice, and one for opening at login, all within reach.
+func TestSettingsOnWindows(t *testing.T) {
+	defer func(activity, login bool) { activitySupported, loginSwitch = activity, login }(activitySupported, loginSwitch)
+	activitySupported, loginSwitch = false, true
+	a, tt := newPanelTestApp(t)
+	a.autoSense = defaultAutoSense()
+	if a.autoSense.ActivityAware {
+		t.Fatal("activity awareness is on where it is not supported")
+	}
+	a.openAtLogin = true
+	a.showSettings = true
+	tt.SetSize(panelWidth, 680)
+	if _, ok := tt.Find(locales.ActivityTitle()); ok {
+		t.Errorf("the settings offer %q", locales.ActivityTitle())
+	}
+	if !tt.HasText(locales.AwayNote()) || tt.HasText(locales.AwayNoteActivity()) {
+		t.Errorf("the away note says videos and calls keep you present: %q", tt.Texts())
+	}
+	tt.Scroll(panelWidth/2, 300, 0, 2000)
+	for _, label := range []string{locales.StartupHeading(), locales.OpenAtLoginTitle(), locales.OpenAtLoginNote(), "简体中文", "退出 Hibi"} {
+		r, ok := tt.Find(label)
+		if !ok || r.Y < 0 || r.Y+r.H > 676 {
+			t.Errorf("%q is out of reach: %+v %v", label, r, ok)
+		}
+	}
+}
+
+// A delete offers to undo it until the next change: the task comes back
+// where it was.
+func TestDeleteOffersUndo(t *testing.T) {
+	a, tt := newPanelTestApp(t)
+	for _, text := range []string{"甲", "乙", "丙"} {
+		if err := a.store.Add(text, todo.Today); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tt.Click("添加待办"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.RightClick("乙"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("删除"); err != nil {
+		t.Fatal(err)
+	}
+	if got := todayTexts(a); !slices.Equal(got, []string{"甲", "丙"}) {
+		t.Fatalf("after delete: %q", got)
+	}
+	if !tt.HasText("已删除「乙」") {
+		t.Fatalf("no delete status: %q", tt.Texts())
+	}
+	if err := tt.Click("撤销"); err != nil {
+		t.Fatal(err)
+	}
+	if got := todayTexts(a); !slices.Equal(got, []string{"甲", "乙", "丙"}) {
+		t.Fatalf("after undo: %q", got)
+	}
+	if tt.HasText("已删除「乙」") || tt.HasText("撤销") {
+		t.Fatalf("the offer outlived the undo: %q", tt.Texts())
+	}
+
+	// Any other change ends the offer.
+	if err := tt.RightClick("丙"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("删除"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("切换 甲"); err != nil {
+		t.Fatal(err)
+	}
+	if tt.HasText("撤销") || a.undo != nil {
+		t.Fatalf("the offer outlived the next change: %q", tt.Texts())
+	}
+}
+
+// The timer starts in one click, at the length chosen last; the chevron
+// chooses another.
+func TestStartFocusInOneClick(t *testing.T) {
+	a, tt := newPanelTestApp(t)
+	defer a.pomodoro.Stop()
+	if err := tt.Click("开始专注"); err != nil {
+		t.Fatal(err)
+	}
+	if s := a.pomodoro.Snapshot(); s.Phase != phaseFocus || s.SessionFocusMinutes != 40 {
+		t.Fatalf("after one click: %+v", s)
+	}
+	a.pomodoro.Stop()
+	tt.Frame()
+	if err := tt.Click("选择专注时长"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.ChooseMenuItem("25 分钟"); err == nil {
+		t.Fatal("25 is no preset") // the presets are focusPresets
+	}
+	if err := tt.ChooseMenuItem("15 分钟"); err != nil {
+		t.Fatalf("menu %q: %v", tt.Menu(), err)
+	}
+	if s := a.pomodoro.Snapshot(); s.Phase != phaseFocus || s.SessionFocusMinutes != 15 {
+		t.Fatalf("after choosing 15: %+v", s)
+	}
+}
+
+// The hamster, the check circles and the quick-add plus share one column.
+func TestPanelColumnsLineUp(t *testing.T) {
+	a, tt := newPanelTestApp(t)
+	if err := a.store.Add("写报告", todo.Today); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("添加待办"); err != nil {
+		t.Fatal(err)
+	}
+	for _, label := range []string{"没在计时，仓鼠喝口水", "切换 写报告"} {
+		r, ok := tt.Find(label)
+		if !ok {
+			t.Fatalf("%s is missing", label)
+		}
+		if center := r.X + r.W/2; center != iconAxis {
+			t.Errorf("%s is centered at %v, not %v", label, center, iconAxis)
 		}
 	}
 }

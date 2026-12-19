@@ -58,6 +58,24 @@ For development with automatic rebuilds, run `go tool mygo dev`.
 
 You only need to do this once.
 
+### Windows
+
+`bash build.sh windows` runs the tests, checks the Windows code and builds the installers on any system (MyGo needs no cgo; the installers need NSIS: `brew install makensis` on macOS):
+
+- `build/windows-amd64/hibi-setup-<version>-amd64.exe` — for most Windows PCs
+- `build/windows-arm64/hibi-setup-<version>-arm64.exe` — for PCs with an ARM processor (Snapdragon)
+
+The installer needs no administrator rights: it installs Hibi for the user in `%LOCALAPPDATA%\Programs\Hibi` and adds it to the Start menu. The installers are not signed, so SmartScreen warns on the first run: click **More info**, then **Run anyway**. Hibi needs Windows 10 or 11.
+
+On Windows Hibi lives in the notification area of the taskbar (click the `^` arrow if Windows hides the icon there; drag it onto the taskbar to keep it in view). The differences from macOS:
+
+- The panel shows Windows 11's Acrylic material, as the taskbar's own flyouts do (from Windows 11 22H2), in the colors of WinUI's flyouts; on earlier versions it is solid.
+- The notification area shows no text beside the icon: hovering over the cat says what the menu bar would (`该休息了`, today's open tasks) and why the cat is tired.
+- Hibi opens at login from its first launch, since it times you only while it runs. The panel's settings turn this off (Startup), and so does Task Manager's Startup apps.
+- Hibi cannot yet tell a playing video or a call from leaving, so the settings do not offer that, and the focus-end prompt does not wait for typing to pause.
+- The shortcuts use `Ctrl` where macOS uses `⌘`, and `Alt` for `⌥`; the help in the panel names them so.
+- `todos.md` is `C:\Users\<you>\todos.md`, and `settings.json` is in `%APPDATA%\Hibi`. With no app for `.md` files, the todos.md button opens it in Notepad. A file saved with Windows line endings reads as any other.
+
 ## Data format
 
 All data lives in `~/todos.md`. It's plain Markdown, editable with anything, and the app watches the file for external changes and reloads automatically.
@@ -129,11 +147,13 @@ Both suffix markers only count at the very end of the line (in either relative o
 | `1`–`4`, `0` on a task | Set its quadrant, or clear it |
 | `⌘↑` / `⌘↓` on a task | Move it to the section above / below (Today, 3-Day, Week); it stays selected |
 | `⌘⌫` on a task | Delete it |
+| `⌘Z` in the list | Undo the last delete |
 | `esc` | From the list: back to quick add. From quick add: close the panel |
 
 - **In-place editing**: double-click a task to turn the row into a text field prefilled with its raw form (`text #tag !n`) — the same grammar the quick-add field takes. `↩` saves, `esc` discards, clicking elsewhere saves. The accumulated `⏱Nm` is not shown (the timer owns it) and survives an edit; typing an explicit `⏱Nm` overrides it. Input that parses to an empty task is refused rather than blanking the row.
 - Click a tag to filter all three sections down to it; click again (or the close button in the filter bar) to clear.
-- Hover a task row: the play button starts a bound focus session for that task (using your last-picked length), and the trash icon deletes it. While a session already runs, the play button moves the session to that task instead and the countdown continues: the previous task keeps the minutes it was timed, and the new task is credited from now on.
+- The timer at the header's right: **▶ 40m** starts a session of the length you picked last, in one click; the chevron beside it picks another length and starts it. While a session runs the timer turns dark and holds pause and stop.
+- Hover a task row: the play button starts a bound focus session for that task (using your last-picked length), and the trash icon deletes it. A delete shows **Undo** above the quick-add field until your next change or until the panel closes. While a session already runs, the play button moves the session to that task instead and the countdown continues: the previous task keeps the minutes it was timed, and the new task is credited from now on.
 - Right-click a task: edit, start focus (an explicit length always starts a new session), set/clear quadrant, move it to another tier, or delete.
 - Bottom toolbar: **todos.md** (opens `~/todos.md` in its default app; right-click to reveal it or copy the path), the help icon (inline usage help), and **退出**.
 
@@ -147,7 +167,7 @@ Opening the panel used to cost memory that never came back, about 4.5 MB each ti
 
 ## Settings
 
-`~/Library/Application Support/Hibi/settings.json` holds the remembered focus length, the automatic timing settings and, optionally, the global shortcut:
+`~/Library/Application Support/Hibi/settings.json` (`%APPDATA%\Hibi\settings.json` on Windows) holds the remembered focus length, the automatic timing settings and, optionally, the global shortcut:
 
 ```json
 {
@@ -164,7 +184,7 @@ Opening the panel used to cost memory that never came back, about 4.5 MB each ti
 }
 ```
 
-The panel's settings write `autoSense` and apply it at once. `awayMinutes` takes 3, 5, 10, 15 or 30, and `sitMinutes` 30, 45 or 60; a field left out keeps its default (on, on, 5, on, 30, on).
+On Windows it also has `"openAtLogin"`, the choice of opening Hibi at login. The panel's settings write `autoSense` and apply it at once. `awayMinutes` takes 3, 5, 10, 15 or 30, and `sitMinutes` 30, 45 or 60; a field left out keeps its default (on, on, 5, on, 30, on).
 
 `hotkey` takes names such as `Ctrl`, `Alt`, `Shift`, `Cmd` joined with `+`; `"off"` turns the shortcut off. The default avoids `⌃Space` and `⌃⌥Space` (input source switching) and `⌥Space` (ChatGPT, Claude). Restart Hibi after editing the file.
 
@@ -197,6 +217,7 @@ Tests use temp directories, never your real `~/todos.md`. They cover parsing/ser
 - `design.go` — light/dark palettes and shared monochrome components (`design_test.go` checks their contrast)
 - `memory_darwin.go` — hands malloc's free memory back to the system after the panel closes
 - `icons.go` — custom 24×24 SVG icon set
+- `keylabels.go` — how the help names keys, the global shortcut and the todos file on each system
 - `icon.go`, `mood.go` — the menu bar icons: a cat's head in five moods drawn by `scripts/gen-tray-icon.swift` into `icon/tray*.png`, and which mood the day's focus and the sitting call for
 - `scripts/gen-tray-icon.swift` — draws those PNGs with CoreGraphics when the shape or its size changes
 - `pomodoro.go` — concurrency-safe focus/break state machine
@@ -205,6 +226,7 @@ Tests use temp directories, never your real `~/todos.md`. They cover parsing/ser
 - `internal/todo/` — UI-independent Markdown model, parser, atomic persistence, rollover and task store
 - `*_test.go` — core, timer and headless native-UI tests
 - `mygo.json` — app identity, icon, version and packaging configuration
+- `scripts/windows-installer.nsh` — removes the login entry when the Windows installer's uninstaller runs
 
 ---
 
@@ -213,3 +235,5 @@ Tests use temp directories, never your real `~/todos.md`. They cover parsing/ser
 Hibi（日々，"日复一日"）现在使用 Go + MyGo 原生 UI 实现，不使用 WebView、JavaScript 或 cgo。它仍是零账号、零数据库、纯 Markdown 的 macOS 菜单栏待办应用，数据完全保存在 `~/todos.md`，可以用任意编辑器直接打开修改。核心能力包括：今日/三日/本周三档时间层级、四象限优先级标记、双击原地编辑（`正文 #标签 !象限`，回车保存，Esc 放弃）、绑定任务的番茄钟（5/15/30/40/50/60 分钟并记住选择，休息 10 分钟，累计专注时长自动写回；专注结束显示置顶提醒，未应答时每分钟提示，最多 10 次；休息结束发系统通知和提示音）、自动计时（你在电脑前且没有在计时时自动开始一轮专注：启动时、离开后回来时、休息结束后；5 分钟无键鼠输入或睡眠视为离开，本轮结束并算作休息，任务只记离开前的时长；久坐提醒（连续坐 30/45/60 分钟、中间没有 3 分钟以上的停顿，就发通知提醒起来走 3 分钟，倒计时不停）；识别视频、会议和打字（播放视频或开会时不碰电脑也不算离开；专注结束时正在打字就等停顿 8 秒再提醒，最多 3 分钟，开会就等会议结束，最多 1 小时；只读系统状态，不截屏、不读内容）；自动开始、离开结束、离开判定时长（3/5/10/15/30 分钟）、久坐提醒和识别视频会议打字都可以在面板的设置里调整，全部关闭时不读取键鼠空闲时间；跳过休息直接进入下一轮；手动停止后在电脑前的时间仍算专注（10 分钟后还没离开，新一轮从停止时算起；离开就记到离开前，回来再开始；不想计时用暂停）；计时中点任务的播放按钮会把当前这一轮改记到该任务，倒计时不重置）、菜单栏图标是一只小猫的头，会随一天的工作慢慢变累（每到一次久坐提醒就累一档，起身后恢复；当天专注满 4、6、8 小时分别是有点累、很累、累坏了，到第二天才恢复；取两者中更累的一档，鼠标悬停能看到原因；久坐这一项只在开着久坐提醒时计算），休息时闭眼睡觉，不显示剩余时间（专注中只有图标，暂停、休息时只显示“暂停”“休息”）、面板顶部显示今日专注总时长（含未绑定任务的轮次）、全局快捷键 ⌃⌥H 在任何应用里呼出面板（可在 settings.json 的 hotkey 修改，关闭面板后焦点回到原应用）、任务列表键盘操作（输入框里按 ↑↓ 进入列表；空格完成、↩ 编辑、F 计时、1~4 设象限、0 清除、⌘⌫ 删除、⌘↑↓ 移到上一档或下一档、Esc 回到输入框）、标签筛选、外部文件变更自动重载，以及跨日完成项归档。
 
 构建：安装 Go 1.27.3+ 后运行 `bash build.sh`，会执行测试并产出 `Hibi` 和 `build/` 下的 `Hibi.app`，在 macOS 上会把 `Hibi.app` 移进 `/Applications`（Spotlight 和启动台能找到），并打开它；`bash scripts/install-launchagent.sh` 设为登录时打开。开发时可运行 `go tool mygo dev`。自测：`./Hibi --selftest`；完整测试：`go test ./...`。首次打开 ad-hoc 签名应用时，按上文 Gatekeeper 一节右键打开。数据文件格式与快捷键保持兼容，详见上文。
+
+Windows：运行 `bash build.sh windows`（macOS 上先 `brew install makensis`），产出 `build/windows-amd64/hibi-setup-<版本>-amd64.exe`（大多数电脑用这个）和 ARM 版。安装不需要管理员权限；安装包没有签名，第一次运行时 SmartScreen 会拦，点“更多信息”→“仍要运行”。Windows 上 Hibi 在任务栏右下角的通知区域（被收进 `^` 里时可以拖到任务栏上）。和 macOS 的区别：图标旁不显示文字，鼠标悬停在小猫上能看到“该休息了”、今日剩余待办和变累的原因；首次启动后默认登录时打开，可在设置的“启动”里关掉；暂时不能识别视频和会议，设置里不提供这一项；快捷键用 Ctrl 代替 ⌘、Alt 代替 ⌥，面板里的帮助会按 Windows 写；待办文件在 `C:\Users\<用户名>\todos.md`，没有能打开 .md 的程序时用记事本打开，Windows 换行符的文件也能正常读取。

@@ -10,6 +10,9 @@
       "LSUIElement": true
     }
   },
+  "windows": {
+    "installerInclude": "scripts/windows-installer.nsh"
+  },
   "i18n": {
     "dir": "locales",
     "source": "en"

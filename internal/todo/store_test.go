@@ -105,8 +105,36 @@ func TestStoreActions(t *testing.T) {
 	if changes != 6 {
 		t.Fatalf("watcher echo triggered a change: %d", changes)
 	}
-	if err := store.Delete(item.ID, Week); err != nil || len(store.Snapshot().WeekItems) != 0 {
+	if _, err := store.Delete(item.ID, Week); err != nil || len(store.Snapshot().WeekItems) != 0 {
 		t.Fatalf("delete err=%v", err)
+	}
+}
+
+// Restore puts a deleted task back where it was, with what it had.
+func TestDeleteAndRestore(t *testing.T) {
+	store, err := OpenStore(filepath.Join(t.TempDir(), "todos.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"一 #a !1", "二 ⏱5m", "三"} {
+		if err := store.Add(text, Today); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := store.Snapshot().TodayItems
+	deleted, err := store.Delete(before[1].ID, Today)
+	if err != nil || deleted.Index != 1 || deleted.Item.Text != "二" {
+		t.Fatalf("deleted=%#v err=%v", deleted, err)
+	}
+	if err := store.Restore(deleted); err != nil {
+		t.Fatal(err)
+	}
+	after := store.Snapshot().TodayItems
+	if len(after) != 3 || after[1].Text != "二" || after[1].FocusMinutes != 5 {
+		t.Fatalf("after restore=%#v", after)
+	}
+	if missing, err := store.Delete(12345678, Today); err != nil || missing.Index != -1 {
+		t.Fatalf("missing=%#v err=%v", missing, err)
 	}
 }
 

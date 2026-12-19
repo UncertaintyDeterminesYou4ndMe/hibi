@@ -29,10 +29,10 @@ func contrastRatio(a, b ui.Color) float64 {
 
 // TestPaletteMeetsWCAGContrast checks WCAG 2.2 AA: text at 4.5:1 (1.4.3)
 // and graphics that carry meaning at 3:1 (1.4.11), against every background
-// a task row can have. The panel normally shows the system popover
-// material, whose color depends on what is behind it; the last background
-// of each mode is a deliberately dark (light mode) or light (dark mode)
-// bound for it.
+// a task row can have: the paper or the system's material, bare or under
+// the hover or selection wash. The material's color depends on what is
+// behind the panel; the bound of each mode is a deliberately dark (light
+// mode) or light (dark mode) one for it.
 func TestPaletteMeetsWCAGContrast(t *testing.T) {
 	modes := []struct {
 		name        string
@@ -44,8 +44,11 @@ func TestPaletteMeetsWCAGContrast(t *testing.T) {
 	}
 	for _, m := range modes {
 		p := m.p
-		backgrounds := map[string]ui.Color{
-			"paper": p.Paper, "hovered row": p.Surface, "selected row": p.Soft, "material bound": m.materialEnd,
+		backgrounds := map[string]ui.Color{}
+		for base, color := range map[string]ui.Color{"paper": p.Paper, "material bound": m.materialEnd} {
+			backgrounds[base] = color
+			backgrounds["hovered row on "+base] = p.Hover.Over(color)
+			backgrounds["selected row on "+base] = p.Selected.Over(color)
 		}
 		text := map[string]ui.Color{"Ink": p.Ink, "Muted": p.Muted}
 		graphics := map[string]ui.Color{"Faint (circle, plus)": p.Faint}
@@ -63,6 +66,18 @@ func TestPaletteMeetsWCAGContrast(t *testing.T) {
 					t.Errorf("%s: graphic %s on %s is %.2f:1, want 3:1", m.name, name, bgName, r)
 				}
 			}
+		}
+		// The paper's color on Ink: the primary button's label, and the
+		// check on a done task's Faint circle.
+		if r := contrastRatio(p.Paper, p.Ink); r < 4.5 {
+			t.Errorf("%s: paper on Ink is %.2f:1, want 4.5:1", m.name, r)
+		}
+		if r := contrastRatio(p.Paper, p.Faint); r < 3 {
+			t.Errorf("%s: paper on Faint is %.2f:1, want 3:1", m.name, r)
+		}
+		// A switch's white knob on the track of one that is on.
+		if r := contrastRatio(ui.Hex("#FFFFFF"), p.On); r < 3 {
+			t.Errorf("%s: the knob on a switch that is on is %.2f:1, want 3:1", m.name, r)
 		}
 	}
 }
@@ -83,7 +98,7 @@ func TestSelectionKeepsTheSystemHighlight(t *testing.T) {
 		if selection != system {
 			t.Errorf("dark=%v: selection %v, the system's %v", dark, selection, system)
 		}
-		for _, fill := range []ui.Color{p.Paper, p.Surface, p.Soft} {
+		for _, fill := range []ui.Color{p.Paper, p.Surface, p.Soft, p.Hover.Over(p.Paper), p.Selected.Over(p.Paper)} {
 			if selection == fill {
 				t.Errorf("dark=%v: selection is a row fill %v", dark, fill)
 			}

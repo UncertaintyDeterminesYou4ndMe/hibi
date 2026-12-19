@@ -7,6 +7,19 @@ APP_NAME="Hibi"
 echo "==> Running Go tests"
 go test ./...
 
+# bash build.sh windows: the Windows installers, built on any system. The
+# installers need NSIS (brew install makensis on macOS). Most Windows PCs
+# take the amd64 installer; those with an ARM processor (Snapdragon) take
+# the arm64 one.
+if [ "${1:-}" = "windows" ]; then
+  echo "==> Checking the Windows code"
+  GOOS=windows GOARCH=amd64 go vet ./...
+  echo "==> Building the Windows installers with MyGo"
+  go tool mygo build -platform windows/amd64,windows/arm64
+  echo "==> Done: build/windows-amd64/hibi-setup-*-amd64.exe and build/windows-arm64/hibi-setup-*-arm64.exe"
+  exit 0
+fi
+
 echo "==> Building standalone ${APP_NAME}"
 go build -o "${APP_NAME}" .
 "./${APP_NAME}" --selftest

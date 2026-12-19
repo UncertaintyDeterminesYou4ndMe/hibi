@@ -112,10 +112,40 @@ func (s *Store) Toggle(id uint64, tier Tier) error {
 	})
 }
 
-func (s *Store) Delete(id uint64, tier Tier) error {
-	return s.mutate(func(data *Data) {
+// Deleted is a task Delete took out, and where it was: Restore puts it
+// back. Index is -1 when there was no such task.
+type Deleted struct {
+	Item  Item
+	Tier  Tier
+	Index int
+}
+
+func (s *Store) Delete(id uint64, tier Tier) (Deleted, error) {
+	deleted := Deleted{Tier: tier, Index: -1}
+	err := s.mutate(func(data *Data) {
 		items := data.Items(tier)
-		*items = slices.DeleteFunc(*items, func(item Item) bool { return item.ID == id })
+		i := slices.IndexFunc(*items, func(item Item) bool { return item.ID == id })
+		if i < 0 {
+			return
+		}
+		deleted.Item, deleted.Index = (*items)[i], i
+		*items = slices.Delete(*items, i, i+1)
+	})
+	if err != nil {
+		return Deleted{Tier: tier, Index: -1}, err
+	}
+	return deleted, nil
+}
+
+// Restore puts a deleted task back at its place in its tier, or last
+// when the tier has fewer tasks now.
+func (s *Store) Restore(deleted Deleted) error {
+	if deleted.Index < 0 {
+		return nil
+	}
+	return s.mutate(func(data *Data) {
+		items := data.Items(deleted.Tier)
+		*items = slices.Insert(*items, min(deleted.Index, len(*items)), deleted.Item)
 	})
 }
 

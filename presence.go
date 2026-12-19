@@ -58,7 +58,7 @@ type autoSense struct {
 func defaultAutoSense() autoSense {
 	return autoSense{
 		AutoStart: true, EndOnAway: true, AwayMinutes: int(defaultAwayThreshold / time.Minute),
-		SitReminder: true, SitMinutes: defaultSitMinutes, ActivityAware: true,
+		SitReminder: true, SitMinutes: defaultSitMinutes, ActivityAware: activitySupported,
 	}
 }
 

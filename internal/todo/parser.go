@@ -21,9 +21,12 @@ var (
 )
 
 // Parse reads Hibi's Markdown format. Archive contents remain raw and all
-// legacy week IDs are accepted then normalized by Serialize.
+// legacy week IDs are accepted then normalized by Serialize. Line endings
+// of Windows (CRLF) and a leading byte order mark, which editors on Windows
+// may write, read as the plain line ends and text Serialize writes.
 func Parse(text string) Data {
 	var data Data
+	text = strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n")
 	lines := strings.Split(text, "\n")
 	section := -1
 	for i := 0; i < len(lines); i++ {

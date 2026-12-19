@@ -9,6 +9,11 @@ import (
 	"github.com/ebitengine/purego"
 )
 
+// activitySupported tells that Hibi reads below whether a video plays, a
+// call goes on or the user types (autoSense.ActivityAware). Tests change
+// it to see the settings of other systems.
+var activitySupported = true
+
 // The system state that says what the user is doing without input: a video
 // or a call keeps the display awake, and a call uses the microphone. Hibi
 // reads only these flags and the time since the last key press: no screen

@@ -3,6 +3,7 @@ package todo
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 )
 
@@ -35,7 +36,19 @@ func Save(data Data, path string) error {
 	if err := os.Chmod(tmpPath, mode); err != nil {
 		return err
 	}
-	return os.Rename(tmpPath, path)
+	return replaceFile(tmpPath, path)
+}
+
+// replaceFile renames tmp over path. Windows refuses while another program
+// has path open for a moment, as an antivirus scan or the search indexer
+// does after each write: there it tries again for about a second.
+func replaceFile(tmp, path string) error {
+	err := os.Rename(tmp, path)
+	for i := 0; err != nil && runtime.GOOS == "windows" && i < 20; i++ {
+		time.Sleep(50 * time.Millisecond)
+		err = os.Rename(tmp, path)
+	}
+	return err
 }
 
 // LoadWithRollover creates a missing document, applies date rollover, and

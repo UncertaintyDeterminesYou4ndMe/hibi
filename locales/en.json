@@ -6,6 +6,22 @@
   "trayPaused": "Paused",
   "trayBreak": "Break",
   "breakDue": "Break time",
+  "trayOpenToday": "{count, plural, one {# todo left today} other {# todos left today}}",
+  "@trayOpenToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trayTooltipStatus": "Hibi — {status}",
+  "@trayTooltipStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "statusHotkeyUnavailable": "Shortcut {hotkey} is unavailable: {error}",
   "@statusHotkeyUnavailable": {
     "placeholders": {
@@ -43,6 +59,14 @@
   },
   "statusOpenFailed": "Could not open the file: {error}",
   "@statusOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "statusLoginFailed": "Could not change opening at login: {error}",
+  "@statusLoginFailed": {
     "placeholders": {
       "error": {
         "type": "String"
@@ -147,6 +171,23 @@
   "skipBreak": "Skip break",
   "emptyToday": "No todos today",
   "emptyFilter": "No matching tasks",
+  "emptyTodayHint": "Type below and press {enter} to add",
+  "@emptyTodayHint": {
+    "placeholders": {
+      "enter": {
+        "type": "String"
+      }
+    }
+  },
+  "statusDeleted": "Deleted “{text}”",
+  "@statusDeleted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
   "toggleTask": "Toggle {task}",
   "@toggleTask": {
     "placeholders": {
@@ -196,16 +237,60 @@
   "quit": "Quit",
   "quitHibi": "Quit Hibi",
   "helpTitle": "Using Hibi",
-  "help1": "⌃⌥H opens Hibi from any app; Esc closes it",
-  "help2": "↩ Today · ⌥↩ 3-Day · ⌘↩ Week",
-  "help3": "↑↓ select a task: Space done · ↩ edit · F time · 1~4 quadrant · ⌘⌫ delete",
-  "help4": "⌘↑↓ moves the selected task to the tier above or below",
+  "help1": "{hotkey} opens Hibi from any app; Esc closes it",
+  "@help1": {
+    "placeholders": {
+      "hotkey": {
+        "type": "String"
+      }
+    }
+  },
+  "help2": "{enter} Today · {altEnter} 3-Day · {cmdEnter} Week",
+  "@help2": {
+    "placeholders": {
+      "enter": {
+        "type": "String"
+      },
+      "altEnter": {
+        "type": "String"
+      },
+      "cmdEnter": {
+        "type": "String"
+      }
+    }
+  },
+  "help3": "↑↓ select a task: Space done · {enter} edit · F time · 1~4 quadrant · {cmdDelete} delete",
+  "@help3": {
+    "placeholders": {
+      "enter": {
+        "type": "String"
+      },
+      "cmdDelete": {
+        "type": "String"
+      }
+    }
+  },
+  "help4": "{cmdArrows} moves the selected task to the tier above or below",
+  "@help4": {
+    "placeholders": {
+      "cmdArrows": {
+        "type": "String"
+      }
+    }
+  },
   "help5": "Text #tag !1~!4; a ⏱40m mark records time",
   "help6": "Double-click to edit, Enter saves, Esc discards; right-click for more",
   "help7": "Click a tag to filter; tasks added while filtering get that tag",
   "help8": "Auto-start, ending the session when you leave and the sitting reminder can all be changed in the settings",
   "help9": "Hover a task and click play to time it",
-  "help10": "Every change is written to ~/todos.md at once; edits from elsewhere reload by themselves",
+  "help10": "Every change is written to {path} at once; edits from elsewhere reload by themselves",
+  "@help10": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "closeSettings": "Close settings",
   "autoSenseHeading": "Auto sensing",
   "autoStartTitle": "Start focus by itself at the computer",
@@ -230,6 +315,9 @@
   "activityTitle": "Notice videos, calls and typing",
   "activityNote": "While a video plays or a call goes on, not touching the computer does not count as leaving or getting up. If you type when focus ends, the reminder waits for you to stop (3 minutes at most); in a call, for the call to end (1 hour at most). Hibi reads only system state: no screenshots, no content.",
   "allOffNote": "With all of these off, Hibi does not read the keyboard and mouse idle time.",
+  "startupHeading": "Startup",
+  "openAtLoginTitle": "Open Hibi at login",
+  "openAtLoginNote": "Hibi times your focus only while it runs.",
   "languageHeading": "Language",
   "promptTitle": "Focus done",
   "promptDone": "{minutes, plural, one {# minute, done.} other {# minutes, done.}}",

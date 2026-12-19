@@ -94,6 +94,26 @@ func (msgs Messages) BreakDue() string {
 	return Catalog.Format(msgs.locale, "breakDue", nil)
 }
 
+// TrayOpenToday says "{count, plural, one {# todo left today} other {# todos left today}}"
+// in the language the app shows.
+func TrayOpenToday(count int) string { return In(i18n.Locale()).TrayOpenToday(count) }
+
+// TrayOpenToday says "{count, plural, one {# todo left today} other {# todos left today}}"
+// in the language of msgs.
+func (msgs Messages) TrayOpenToday(count int) string {
+	return Catalog.Format(msgs.locale, "trayOpenToday", map[string]any{"count": count})
+}
+
+// TrayTooltipStatus says "Hibi — {status}"
+// in the language the app shows.
+func TrayTooltipStatus(status string) string { return In(i18n.Locale()).TrayTooltipStatus(status) }
+
+// TrayTooltipStatus says "Hibi — {status}"
+// in the language of msgs.
+func (msgs Messages) TrayTooltipStatus(status string) string {
+	return Catalog.Format(msgs.locale, "trayTooltipStatus", map[string]any{"status": status})
+}
+
 // StatusHotkeyUnavailable says "Shortcut {hotkey} is unavailable: {error}"
 // in the language the app shows.
 func StatusHotkeyUnavailable(hotkey string, error string) string {
@@ -148,6 +168,16 @@ func StatusOpenFailed(error string) string { return In(i18n.Locale()).StatusOpen
 // in the language of msgs.
 func (msgs Messages) StatusOpenFailed(error string) string {
 	return Catalog.Format(msgs.locale, "statusOpenFailed", map[string]any{"error": error})
+}
+
+// StatusLoginFailed says "Could not change opening at login: {error}"
+// in the language the app shows.
+func StatusLoginFailed(error string) string { return In(i18n.Locale()).StatusLoginFailed(error) }
+
+// StatusLoginFailed says "Could not change opening at login: {error}"
+// in the language of msgs.
+func (msgs Messages) StatusLoginFailed(error string) string {
+	return Catalog.Format(msgs.locale, "statusLoginFailed", map[string]any{"error": error})
 }
 
 // StatusDeskApiShortToken says "The desk device API did not start: the token needs at least 16 characters"
@@ -512,6 +542,36 @@ func (msgs Messages) EmptyFilter() string {
 	return Catalog.Format(msgs.locale, "emptyFilter", nil)
 }
 
+// EmptyTodayHint says "Type below and press {enter} to add"
+// in the language the app shows.
+func EmptyTodayHint(enter string) string { return In(i18n.Locale()).EmptyTodayHint(enter) }
+
+// EmptyTodayHint says "Type below and press {enter} to add"
+// in the language of msgs.
+func (msgs Messages) EmptyTodayHint(enter string) string {
+	return Catalog.Format(msgs.locale, "emptyTodayHint", map[string]any{"enter": enter})
+}
+
+// StatusDeleted says "Deleted “{text}”"
+// in the language the app shows.
+func StatusDeleted(text string) string { return In(i18n.Locale()).StatusDeleted(text) }
+
+// StatusDeleted says "Deleted “{text}”"
+// in the language of msgs.
+func (msgs Messages) StatusDeleted(text string) string {
+	return Catalog.Format(msgs.locale, "statusDeleted", map[string]any{"text": text})
+}
+
+// Undo says "Undo"
+// in the language the app shows.
+func Undo() string { return In(i18n.Locale()).Undo() }
+
+// Undo says "Undo"
+// in the language of msgs.
+func (msgs Messages) Undo() string {
+	return Catalog.Format(msgs.locale, "undo", nil)
+}
+
 // ToggleTask says "Toggle {task}"
 // in the language the app shows.
 func ToggleTask(task string) string { return In(i18n.Locale()).ToggleTask(task) }
@@ -792,44 +852,46 @@ func (msgs Messages) HelpTitle() string {
 	return Catalog.Format(msgs.locale, "helpTitle", nil)
 }
 
-// Help1 says "⌃⌥H opens Hibi from any app; Esc closes it"
+// Help1 says "{hotkey} opens Hibi from any app; Esc closes it"
 // in the language the app shows.
-func Help1() string { return In(i18n.Locale()).Help1() }
+func Help1(hotkey string) string { return In(i18n.Locale()).Help1(hotkey) }
 
-// Help1 says "⌃⌥H opens Hibi from any app; Esc closes it"
+// Help1 says "{hotkey} opens Hibi from any app; Esc closes it"
 // in the language of msgs.
-func (msgs Messages) Help1() string {
-	return Catalog.Format(msgs.locale, "help1", nil)
+func (msgs Messages) Help1(hotkey string) string {
+	return Catalog.Format(msgs.locale, "help1", map[string]any{"hotkey": hotkey})
 }
 
-// Help2 says "↩ Today · ⌥↩ 3-Day · ⌘↩ Week"
+// Help2 says "{enter} Today · {altEnter} 3-Day · {cmdEnter} Week"
 // in the language the app shows.
-func Help2() string { return In(i18n.Locale()).Help2() }
-
-// Help2 says "↩ Today · ⌥↩ 3-Day · ⌘↩ Week"
-// in the language of msgs.
-func (msgs Messages) Help2() string {
-	return Catalog.Format(msgs.locale, "help2", nil)
+func Help2(enter string, altEnter string, cmdEnter string) string {
+	return In(i18n.Locale()).Help2(enter, altEnter, cmdEnter)
 }
 
-// Help3 says "↑↓ select a task: Space done · ↩ edit · F time · 1~4 quadrant · ⌘⌫ delete"
-// in the language the app shows.
-func Help3() string { return In(i18n.Locale()).Help3() }
-
-// Help3 says "↑↓ select a task: Space done · ↩ edit · F time · 1~4 quadrant · ⌘⌫ delete"
+// Help2 says "{enter} Today · {altEnter} 3-Day · {cmdEnter} Week"
 // in the language of msgs.
-func (msgs Messages) Help3() string {
-	return Catalog.Format(msgs.locale, "help3", nil)
+func (msgs Messages) Help2(enter string, altEnter string, cmdEnter string) string {
+	return Catalog.Format(msgs.locale, "help2", map[string]any{"enter": enter, "altEnter": altEnter, "cmdEnter": cmdEnter})
 }
 
-// Help4 says "⌘↑↓ moves the selected task to the tier above or below"
+// Help3 says "↑↓ select a task: Space done · {enter} edit · F time · 1~4 quadrant · {cmdDelete} delete"
 // in the language the app shows.
-func Help4() string { return In(i18n.Locale()).Help4() }
+func Help3(enter string, cmdDelete string) string { return In(i18n.Locale()).Help3(enter, cmdDelete) }
 
-// Help4 says "⌘↑↓ moves the selected task to the tier above or below"
+// Help3 says "↑↓ select a task: Space done · {enter} edit · F time · 1~4 quadrant · {cmdDelete} delete"
 // in the language of msgs.
-func (msgs Messages) Help4() string {
-	return Catalog.Format(msgs.locale, "help4", nil)
+func (msgs Messages) Help3(enter string, cmdDelete string) string {
+	return Catalog.Format(msgs.locale, "help3", map[string]any{"enter": enter, "cmdDelete": cmdDelete})
+}
+
+// Help4 says "{cmdArrows} moves the selected task to the tier above or below"
+// in the language the app shows.
+func Help4(cmdArrows string) string { return In(i18n.Locale()).Help4(cmdArrows) }
+
+// Help4 says "{cmdArrows} moves the selected task to the tier above or below"
+// in the language of msgs.
+func (msgs Messages) Help4(cmdArrows string) string {
+	return Catalog.Format(msgs.locale, "help4", map[string]any{"cmdArrows": cmdArrows})
 }
 
 // Help5 says "Text #tag !1~!4; a ⏱40m mark records time"
@@ -882,14 +944,14 @@ func (msgs Messages) Help9() string {
 	return Catalog.Format(msgs.locale, "help9", nil)
 }
 
-// Help10 says "Every change is written to ~/todos.md at once; edits from elsewhere reload by themselves"
+// Help10 says "Every change is written to {path} at once; edits from elsewhere reload by themselves"
 // in the language the app shows.
-func Help10() string { return In(i18n.Locale()).Help10() }
+func Help10(path string) string { return In(i18n.Locale()).Help10(path) }
 
-// Help10 says "Every change is written to ~/todos.md at once; edits from elsewhere reload by themselves"
+// Help10 says "Every change is written to {path} at once; edits from elsewhere reload by themselves"
 // in the language of msgs.
-func (msgs Messages) Help10() string {
-	return Catalog.Format(msgs.locale, "help10", nil)
+func (msgs Messages) Help10(path string) string {
+	return Catalog.Format(msgs.locale, "help10", map[string]any{"path": path})
 }
 
 // CloseSettings says "Close settings"
@@ -1060,6 +1122,36 @@ func AllOffNote() string { return In(i18n.Locale()).AllOffNote() }
 // in the language of msgs.
 func (msgs Messages) AllOffNote() string {
 	return Catalog.Format(msgs.locale, "allOffNote", nil)
+}
+
+// StartupHeading says "Startup"
+// in the language the app shows.
+func StartupHeading() string { return In(i18n.Locale()).StartupHeading() }
+
+// StartupHeading says "Startup"
+// in the language of msgs.
+func (msgs Messages) StartupHeading() string {
+	return Catalog.Format(msgs.locale, "startupHeading", nil)
+}
+
+// OpenAtLoginTitle says "Open Hibi at login"
+// in the language the app shows.
+func OpenAtLoginTitle() string { return In(i18n.Locale()).OpenAtLoginTitle() }
+
+// OpenAtLoginTitle says "Open Hibi at login"
+// in the language of msgs.
+func (msgs Messages) OpenAtLoginTitle() string {
+	return Catalog.Format(msgs.locale, "openAtLoginTitle", nil)
+}
+
+// OpenAtLoginNote says "Hibi times your focus only while it runs."
+// in the language the app shows.
+func OpenAtLoginNote() string { return In(i18n.Locale()).OpenAtLoginNote() }
+
+// OpenAtLoginNote says "Hibi times your focus only while it runs."
+// in the language of msgs.
+func (msgs Messages) OpenAtLoginNote() string {
+	return Catalog.Format(msgs.locale, "openAtLoginNote", nil)
 }
 
 // LanguageHeading says "Language"

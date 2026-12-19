@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +15,14 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 )
+
+// The panel lines up on three columns. Its section headings, quadrant
+// marks, status and toolbar start at edge. The hamster, the check circles
+// and the quick-add plus are centered on iconAxis. Task text and the
+// quick-add text start 2 past the check's box, at 48. A row is inset in
+// the list and has inset of padding; the quadrant mark (2 wide) and the
+// check's box follow 2 apart.
+const iconAxis = inset + inset + 2 + 2 + control/2
 
 func (a *app) panelView(c *ui.Context) {
 	if !c.WindowHidden() {
@@ -27,19 +37,20 @@ func (a *app) panelView(c *ui.Context) {
 		tasks := a.visibleTasks(data)
 		a.listFocused = a.listHandle.FocusWithin(c)
 		a.headerView(c, p, data, timer)
-		rule(c, p, 1)
+		rule(c, p)
 		if a.showSettings {
 			// Taller than the panel may grow: it scrolls, as the list does.
 			ui.Scroll(c).Grow(1).MinHeight(0).MaxHeight(560).Children(func() {
 				a.settingsView(c, p)
 			})
-			a.toolbarView(c, p)
+			rule(c, p)
+			ui.Column(c).Padding(inset).Children(func() { a.toolbarView(c, p) })
 			return
 		}
 		ui.Scroll(c).Grow(1).MinHeight(0).MaxHeight(420).Children(func() {
 			// The list takes the keyboard from the quick-add field's arrows
 			// (listKeys); out of Tab's way, and the selected row shows it.
-			list := ui.Column(c.Key("tasks")).Padding(8).Gap(10).Focusable().TabStop(false).FocusRing(false).Bind(&a.listHandle)
+			list := ui.Column(c.Key("tasks")).Padding(inset).Gap(12).Focusable().TabStop(false).FocusRing(false).Bind(&a.listHandle)
 			list.Children(func() {
 				a.sectionsView(c, p, data, timer)
 				if a.showHelp {
@@ -48,19 +59,14 @@ func (a *app) panelView(c *ui.Context) {
 			})
 			a.listKeys(c, list, tasks)
 		})
-		a.quickAddView(c, p, tasks)
-		if status := a.statusText(); status != "" {
-			ui.Row(c).Padding(7, 12).Background(p.Surface).Children(func() {
-				ui.Text(c, status).FontSize(11).TextColor(p.Muted).MaxLines(2).Ellipsis("…")
-			})
-		}
-		a.toolbarView(c, p)
+		rule(c, p)
+		ui.Column(c).Padding(inset).Gap(6).Children(func() {
+			a.statusView(c, p)
+			a.quickAddView(c, p, tasks)
+			a.toolbarView(c, p)
+		})
 	})
 }
-
-// timerRowHeight holds the tallest of the timer's controls: the break
-// prompt's text button.
-const timerRowHeight = 19
 
 // headerHamster is the hamster in the panel's header, as the timer goes:
 // focusing, doing what the break prompt suggests while a break is due or
@@ -76,123 +82,180 @@ func headerHamster(timer pomodoroSnapshot) (*ui.Bitmap, string) {
 	return hamsterDrink, locales.HamsterIdle()
 }
 
+// hamsterSize is the hamster's box in the header: as tall as the header's
+// two lines, so the header keeps one height in every timer state.
+const hamsterSize = 48
+
 func (a *app) headerView(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot) {
-	// The hamster spans both lines, so the header keeps one height in every
-	// timer state.
-	ui.Row(c).Padding(9, 14, 9, 10).Gap(10).AlignItems(ui.Center).Children(func() {
+	// The hamster is centered on the check circles' column below it.
+	ui.Row(c).Padding(inset, edge, inset, iconAxis-hamsterSize/2).Gap(8).AlignItems(ui.Center).Children(func() {
 		hamster, label := headerHamster(timer)
-		ui.Image(c, hamster).Size(48, 48).Fit(ui.Contain).Label(label).Tooltip(label)
+		ui.Image(c, hamster).Size(hamsterSize, hamsterSize).Fit(ui.Contain).Label(label).Tooltip(label)
 		a.headerLines(c, p, data, timer)
 	})
 }
 
 func (a *app) headerLines(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot) {
-	ui.Column(c).Grow(1).Gap(7).Children(func() {
-		ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.TierToday()).FontSize(13).FontWeight(600).TextColor(p.Ink)
-			ui.Text(c, headerDate(c.Locale(), data.TodayDate)).FontSize(11).TextColor(p.Muted)
+	ui.Column(c).Grow(1).Gap(4).Children(func() {
+		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Baseline).Children(func() {
+			ui.Text(c, locales.TierToday()).FontSize(textTitle).FontWeight(600).TextColor(p.Ink)
+			ui.Text(c, headerDate(c.Locale(), data.TodayDate)).FontSize(textSmall).TextColor(p.Muted)
 			ui.Spacer(c)
 			_, done, total := todo.TodayCounts(data, a.activeTag)
-			ui.Text(c, fmt.Sprintf("%d/%d", done, total)).Font("Menlo").FontSize(11).TextColor(p.Muted)
+			ui.Text(c, fmt.Sprintf("%d/%d", done, total)).Font(monoFont).FontSize(textSmall).TextColor(p.Muted)
 		})
-		// A fixed height: each timer state has other buttons, and a header
-		// that changes height resizes the panel, which macOS animates.
-		ui.Row(c).FillWidth().Height(timerRowHeight).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Row(c).Gap(5).AlignItems(ui.Center).Tooltip(locales.FocusTotalTip()).Children(func() {
-				ui.Text(c, locales.FocusTotal()).FontSize(11).TextColor(p.Muted)
-				ui.Text(c, formatFocus(a.todayFocusSeconds(timer))).Font("Menlo").FontSize(11).TextColor(p.Muted)
+		// The controls are all one height: a header that changes height
+		// resizes the panel, which macOS animates.
+		ui.Row(c).FillWidth().Height(control).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Gap(4).AlignItems(ui.Baseline).Tooltip(locales.FocusTotalTip()).Children(func() {
+				ui.Text(c, locales.FocusTotal()).FontSize(textSmall).TextColor(p.Muted)
+				ui.Text(c, formatFocus(a.todayFocusSeconds(timer))).Font(monoFont).FontSize(textSmall).TextColor(p.Muted)
 			})
 			if a.activeTag != "" {
-				tag := a.activeTag
-				b := ui.ButtonBase(c).Label(locales.ClearTagFilter(tag)).Padding(3, 7).Background(p.Ink).Radius(4)
-				b.Children(func() {
-					ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, "#"+tag).FontSize(11).FontWeight(500).TextColor(p.Paper)
-						ui.Icon(c, icons.close).Size(9, 9).TextColor(p.Paper)
-					})
-				})
-				if b.Clicked() {
-					a.activeTag = ""
-				}
+				a.tagChip(c, p)
 			}
 			ui.Spacer(c)
-			a.pomodoroView(c, p, timer)
+			a.timerControl(c, p, timer)
 		})
 	})
 }
 
-func (a *app) pomodoroView(c *ui.Context, p palette, timer pomodoroSnapshot) {
-	switch timer.Phase {
-	case phaseIdle:
-		b := ui.ButtonBase(c).Label(locales.StartFocus()).Tooltip(locales.ChooseFocusLength()).Padding(3, 4).Radius(4)
-		if b.Hovered() || b.Pressed() {
-			b.Background(p.Surface)
-		}
-		b.Children(func() {
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-				glyph(c, "play.fill", icons.play, 11, p.Muted)
-				ui.Text(c, strconv.Itoa(timer.SelectedFocusMinutes)+"m").Font("Menlo").FontSize(10).TextColor(p.Muted)
-				glyph(c, "chevron.down", icons.chevron, 9, p.Muted)
-			})
-		})
-		b.Menu(func(m *ui.Menu) {
-			for _, minutes := range focusPresets {
-				if m.Item(locales.Minutes(minutes)).Chosen() {
-					a.pomodoro.Start(minutes)
-				}
-			}
-		})
-	case phaseFocus, phasePaused:
+// tagChip shows the tag the list is filtered by; a click clears it.
+func (a *app) tagChip(c *ui.Context, p palette) {
+	tag := a.activeTag
+	b := ui.ButtonBase(c).Label(locales.ClearTagFilter(tag)).Tooltip(locales.ClearTagFilter(tag)).Height(control).Padding(0, 6, 0, 8).Radius(radius).Background(p.Selected)
+	if b.Hovered() || b.Pressed() {
+		b.Background(p.Selected.Alpha(1.8))
+	}
+	b.Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			if timer.BoundTaskText != "" {
-				ui.Text(c, truncateRunes(timer.BoundTaskText, 8)).MaxLines(1).Ellipsis("…").FontSize(10).TextColor(p.Muted)
+			ui.Text(c, "#"+tag).FontSize(textSmall).FontWeight(500).TextColor(p.Ink)
+			ui.Icon(c, icons.close).Size(10, 10).TextColor(p.Muted)
+		})
+	})
+	if b.Clicked() {
+		a.activeTag = ""
+	}
+}
+
+// pill is how the timer's control looks: Ink while time is running or a
+// break is due, a wash otherwise; fg and muted are its text's colors, and
+// hover the fill of its buttons under the pointer.
+type pill struct {
+	fill, fg, muted, hover ui.Color
+}
+
+func timerPill(p palette, timer pomodoroSnapshot) pill {
+	if timer.Phase == phaseFocus || timer.Phase == phaseBreakPending {
+		return pill{fill: p.Ink, fg: p.Paper, muted: p.Paper.Alpha(0.72), hover: p.Paper.Alpha(0.16)}
+	}
+	return pill{fill: p.Hover, fg: p.Ink, muted: p.Muted, hover: p.Selected}
+}
+
+// button is a button inside the pill: 4 shorter than it, by inner =
+// outer - padding.
+func (s pill) button(c *ui.Context, label, tip string, content func(color ui.Color)) ui.Element {
+	b := ui.ButtonBase(c).Label(label).Tooltip(tip).Height(control-4).MinWidth(control-4).Padding(0, 4).Radius(innerRadius)
+	color := s.muted
+	if b.Hovered() || b.Pressed() {
+		color = s.fg
+		b.Background(s.hover)
+	}
+	b.Children(func() { content(color) })
+	return b
+}
+
+// timerControl is the timer at the header's right: its state and the
+// buttons that change it, always in that place.
+func (a *app) timerControl(c *ui.Context, p palette, timer pomodoroSnapshot) {
+	s := timerPill(p, timer)
+	ui.Row(c).Height(control).Padding(0, 2).Gap(0).AlignItems(ui.Center).Radius(radius).Background(s.fill).Children(func() {
+		switch timer.Phase {
+		case phaseIdle:
+			// One click starts the length chosen last; the chevron
+			// chooses another.
+			minutes := timer.SelectedFocusMinutes
+			start := s.button(c, locales.StartFocus(), locales.StartFocus()+" · "+locales.Minutes(minutes), func(color ui.Color) {
+				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+					glyph(c, "play.fill", icons.play, 10, color)
+					ui.Text(c, strconv.Itoa(minutes)+"m").Font(monoFont).FontSize(textSmall).TextColor(color)
+				})
+			})
+			if start.Clicked() {
+				a.pomodoro.Start(minutes)
 			}
-			ui.Text(c, timer.TimeString()).Font("Menlo").FontSize(11).TextColor(p.Ink)
+			ui.Box(c).Width(1).Height(12).Background(p.Line)
+			choose := s.button(c, locales.ChooseFocusLength(), locales.ChooseFocusLength(), func(color ui.Color) {
+				glyph(c, "chevron.down", icons.chevron, 9, color)
+			})
+			choose.Menu(func(m *ui.Menu) {
+				for _, preset := range focusPresets {
+					if m.Item(locales.Minutes(preset)).Radio(preset == minutes).Chosen() {
+						a.pomodoro.Start(preset)
+					}
+				}
+			})
+		case phaseFocus, phasePaused:
+			ui.Row(c).Padding(0, 6, 0, 6).Gap(6).AlignItems(ui.Baseline).Children(func() {
+				if timer.BoundTaskText != "" {
+					ui.Text(c, truncateRunes(timer.BoundTaskText, 8)).MaxLines(1).Ellipsis("…").FontSize(textSmall).TextColor(s.muted)
+				}
+				time := ui.Text(c, timer.TimeString()).Font(monoFont).FontSize(textBody).FontWeight(600).TextColor(s.fg)
+				if timer.Phase == phasePaused {
+					time.TextColor(s.muted)
+				}
+			})
 			if timer.Phase == phaseFocus {
-				if iconButton(c, "pause.fill", icons.pause, locales.Pause(), p).Clicked() {
+				if s.button(c, locales.Pause(), locales.Pause(), func(color ui.Color) {
+					glyph(c, "pause.fill", icons.pause, 10, color)
+				}).Clicked() {
 					a.pomodoro.Pause()
 				}
-			} else if iconButton(c, "play.fill", icons.play, locales.Resume(), p).Clicked() {
+			} else if s.button(c, locales.Resume(), locales.Resume(), func(color ui.Color) {
+				glyph(c, "play.fill", icons.play, 10, color)
+			}).Clicked() {
 				a.pomodoro.Resume()
 			}
-			if iconButton(c, "stop.fill", icons.stop, locales.StopAndRecord(), p).Clicked() {
+			if s.button(c, locales.StopAndRecord(), locales.StopAndRecord(), func(color ui.Color) {
+				glyph(c, "stop.fill", icons.stop, 10, color)
+			}).Clicked() {
 				a.pomodoro.Stop()
 			}
-		})
-	case phaseBreakPending:
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.BreakDue()).FontSize(10).FontWeight(600)
-			if textButton(c, "", nil, locales.Start(), locales.StartBreak(), p).Clicked() {
+		case phaseBreakPending:
+			ui.Text(c, locales.BreakDue()).FontSize(textSmall).FontWeight(600).TextColor(s.fg).Padding(0, 4, 0, 6)
+			if s.button(c, locales.StartBreak(), locales.StartBreak(), func(color ui.Color) {
+				ui.Text(c, locales.Start()).FontSize(textSmall).TextColor(color).Underline()
+			}).Clicked() {
 				a.pomodoro.StartBreak()
 			}
-			if iconButton(c, "arrow.right", icons.arrow, locales.SkipBreak(), p).Clicked() {
+			if s.button(c, locales.SkipBreak(), locales.SkipBreak(), func(color ui.Color) {
+				glyph(c, "arrow.right", icons.arrow, 11, color)
+			}).Clicked() {
 				a.pomodoro.Skip()
 			}
-		})
-	case phaseBreak:
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, timer.TimeString()).Font("Menlo").FontSize(11).TextColor(p.Muted)
-			if iconButton(c, "arrow.right", icons.arrow, locales.SkipBreak(), p).Clicked() {
+		case phaseBreak:
+			ui.Text(c, timer.TimeString()).Font(monoFont).FontSize(textBody).TextColor(s.fg).Padding(0, 4, 0, 6)
+			if s.button(c, locales.SkipBreak(), locales.SkipBreak(), func(color ui.Color) {
+				glyph(c, "arrow.right", icons.arrow, 11, color)
+			}).Clicked() {
 				a.pomodoro.Skip()
 			}
-		})
-	}
+		}
+	})
 }
 
 func (a *app) sectionsView(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot) {
 	if a.activeTag == "" {
 		if len(data.TodayItems) == 0 {
-			emptyState(c, p, locales.EmptyToday())
+			emptyState(c, p, locales.EmptyToday(), locales.EmptyTodayHint(keysFor(runtime.GOOS).enter))
 		} else {
 			a.sectionView(c, p, data, timer, todo.Today, "")
 		}
 		if len(data.ThreeDayItems) > 0 {
-			sectionHeading(c, p, tierName(todo.ThreeDay))
-			a.sectionView(c, p, data, timer, todo.ThreeDay, "")
+			a.sectionView(c, p, data, timer, todo.ThreeDay, tierName(todo.ThreeDay))
 		}
 		if len(data.WeekItems) > 0 {
-			sectionHeading(c, p, tierName(todo.Week))
-			a.sectionView(c, p, data, timer, todo.Week, "")
+			a.sectionView(c, p, data, timer, todo.Week, tierName(todo.Week))
 		}
 		return
 	}
@@ -202,52 +265,62 @@ func (a *app) sectionsView(c *ui.Context, p palette, data todo.Data, timer pomod
 		if len(items) == 0 {
 			continue
 		}
-		sectionHeading(c, p, tierName(tier))
-		a.sectionView(c, p, data, timer, tier, "")
+		a.sectionView(c, p, data, timer, tier, tierName(tier))
 		matches += len(items)
 	}
 	if matches == 0 {
-		emptyState(c, p, locales.EmptyFilter())
+		emptyState(c, p, locales.EmptyFilter(), "")
 	}
 }
 
-func sectionHeading(c *ui.Context, p palette, title string) {
-	ui.Text(c, title).FontSize(10.5).FontWeight(600).TextColor(p.Muted).Padding(2, 10, 3, 10)
-}
-
+// sectionView is a tier's rows under its title, closer to them than to
+// the section above.
 func (a *app) sectionView(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot, tier todo.Tier, title string) {
-	ui.Column(c).Gap(1).Children(func() {
+	ui.Column(c).Gap(4).Children(func() {
 		if title != "" {
-			sectionHeading(c, p, title)
+			sectionHeading(c, p, title).Padding(4, inset, 0, inset)
 		}
-		for _, item := range todo.FilteredItems(data, tier, a.activeTag) {
-			a.taskRow(c, p, item, tier, timer)
-		}
+		ui.Column(c).Gap(2).Children(func() {
+			for _, item := range todo.FilteredItems(data, tier, a.activeTag) {
+				a.taskRow(c, p, item, tier, timer)
+			}
+		})
 	})
 }
 
+// checkMark is a task's check circle: a ring while open, Ink under the
+// pointer, and filled with a check once done; one size either way.
+func checkMark(c *ui.Context, p palette, done, hovered bool) {
+	const size = 14
+	if done {
+		ui.Box(c).Size(size, size).Radius(size / 2).Background(p.Faint).Center().Children(func() {
+			ui.Icon(c, icons.check).Size(10, 10).TextColor(p.Paper)
+		})
+		return
+	}
+	ring := p.Faint
+	if hovered {
+		ring = p.Ink
+	}
+	ui.Box(c).Size(size, size).Radius(size/2).Border(1.5, ring)
+}
+
 func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, timer pomodoroSnapshot) {
-	row := ui.Row(c.Key(fmt.Sprintf("task-%d-%d", tier, item.ID))).Gap(7).AlignItems(ui.Center).Padding(5, 8, 5, 10)
+	row := ui.Row(c.Key(fmt.Sprintf("task-%d-%d", tier, item.ID))).MinHeight(rowHeight).Gap(2).AlignItems(ui.Center).Padding(5, inset)
 	selected := a.listFocused && a.selID == item.ID && a.selTier == tier
 	if selected && a.selScroll {
 		row.ScrollIntoView()
 		a.selScroll = false
 	}
-	row = taskCard(c, row, p, row.Hovered(), selected)
+	row = taskCard(row, p, row.Hovered(), selected)
 	row.Children(func() {
+		mark := ui.Transparent
 		if !item.Done {
-			ui.Box(c).Width(2).Height(24).Background(quadrantColor(int(item.Quadrant), p)).Radius(1)
-		} else {
-			ui.Box(c).Width(2).Height(24)
+			mark = quadrantColor(int(item.Quadrant), p)
 		}
-		check := ui.ButtonBase(c).Size(22, 22).Label(locales.ToggleTask(item.Text)).Tooltip(locales.ToggleTaskTip()).Padding(4).Radius(4)
-		check.Children(func() {
-			if item.Done {
-				ui.Icon(c, icons.check).Size(12, 12).TextColor(p.Muted)
-			} else {
-				ui.Box(c).Size(13, 13).Radius(7).Border(1.2, p.Faint)
-			}
-		})
+		ui.Box(c).Width(2).Height(16).Radius(1).Background(mark)
+		check := ui.ButtonBase(c).Size(control, control).Label(locales.ToggleTask(item.Text)).Tooltip(locales.ToggleTaskTip()).Radius(innerRadius)
+		check.Children(func() { checkMark(c, p, item.Done, check.Hovered()) })
 		if check.Clicked() {
 			a.perform(a.store.Toggle(item.ID, tier))
 		}
@@ -255,7 +328,7 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 			// A text area without a look, at the task text's size: it wraps
 			// as the text did, so the row keeps its height and the text its
 			// place. Enter saves rather than breaking the line.
-			input := ui.TextAreaBase(c.Key("edit"), &a.editText).Grow(1).Lines(1, 12).FontSize(13).TextColor(p.Ink).
+			input := ui.TextAreaBase(c.Key("edit"), &a.editText).Grow(1).Lines(1, 12).FontSize(textTitle).TextColor(p.Ink).
 				Bind(&a.editHandle).AutoFocus().Label(locales.EditTask()).
 				OnTextKey(func(k ui.TextKey) bool {
 					if k.Key != ui.KeyEnter {
@@ -264,7 +337,7 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 					a.editSubmit = true
 					return true
 				})
-			ui.Box(c).Width(38) // the actions' column, empty while editing
+			ui.Box(c).Width(rowActionsWidth) // the actions' column, empty while editing
 			if a.editSubmit {
 				a.editSubmit = false
 				a.finishEdit(c, true)
@@ -282,32 +355,33 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 			return
 		}
 
-		ui.Row(c).Grow(1).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Grow(1).Gap(6).Wrap().AlignItems(ui.Baseline).Padding(0, 0, 0, 2).Children(func() {
 			textColor := p.Ink
 			if item.Done {
 				textColor = p.Muted
 			}
-			text := ui.Text(c, item.Text).FontSize(13).TextColor(textColor)
+			text := ui.Text(c, item.Text).FontSize(textTitle).TextColor(textColor)
 			if item.Done {
 				text.Strikethrough()
 			}
-			if len(item.Tags) > 0 || item.FocusMinutes > 0 || item.Quadrant != todo.QuadrantNone {
-				ui.Row(c).Gap(5).Wrap().AlignItems(ui.Center).Children(func() {
-					for _, tag := range item.Tags {
-						b := ui.ButtonBase(c).Label(locales.FilterTag(tag))
-						b.Children(func() { ui.Text(c, "#"+tag).FontSize(11).TextColor(p.Muted) })
-						if b.Clicked() {
-							if a.activeTag == tag {
-								a.activeTag = ""
-							} else {
-								a.activeTag = tag
-							}
-						}
-					}
-					if item.FocusMinutes > 0 {
-						ui.Text(c, fmt.Sprintf("%dm", item.FocusMinutes)).Font("Menlo").FontSize(11).TextColor(p.Muted)
+			for _, tag := range item.Tags {
+				b := ui.ButtonBase(c).Label(locales.FilterTag(tag))
+				b.Children(func() {
+					t := ui.Text(c, "#"+tag).FontSize(textSmall).TextColor(p.Muted)
+					if b.Hovered() {
+						t.TextColor(p.Ink).Underline()
 					}
 				})
+				if b.Clicked() {
+					if a.activeTag == tag {
+						a.activeTag = ""
+					} else {
+						a.activeTag = tag
+					}
+				}
+			}
+			if item.FocusMinutes > 0 {
+				ui.Text(c, fmt.Sprintf("%dm", item.FocusMinutes)).Font(monoFont).FontSize(textSmall).TextColor(p.Muted)
 			}
 		})
 
@@ -317,15 +391,22 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 		if running {
 			playLabel = locales.TimeThisTask()
 		}
-		ui.Row(c).Width(38).Gap(4).AlignItems(ui.Center).Children(func() {
-			if row.Hovered() || bound || selected {
-				if bound {
-					glyph(c, "timer", icons.timer, 12, p.Ink).Label(locales.TimingThisTask())
-				} else if iconButton(c, "play.fill", icons.play, playLabel, p).Disabled(item.Done).Clicked() {
-					a.pomodoro.StartTask(item, tier, 0)
-				}
+		// Delete, then the most used action at the row's end: start the
+		// task, or the mark of the task being timed, which stays.
+		ui.Row(c).Width(rowActionsWidth).Gap(2).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+			active := row.Hovered() || selected
+			if active {
 				if iconButton(c, "trash", icons.trash, locales.DeleteTask(), p).Clicked() {
-					a.perform(a.store.Delete(item.ID, tier))
+					a.deleteTask(item.ID, tier)
+				}
+			}
+			if bound {
+				ui.Box(c).Size(control, control).Center().Label(locales.TimingThisTask()).Children(func() {
+					glyph(c, "timer", icons.timer, 14, p.Ink)
+				})
+			} else if active {
+				if iconButton(c, "play.fill", icons.play, playLabel, p).Disabled(item.Done).Clicked() {
+					a.pomodoro.StartTask(item, tier, 0)
 				}
 			}
 		})
@@ -370,14 +451,48 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 		})
 		m.Separator()
 		if m.Item(locales.MenuDelete()).Danger().Chosen() {
-			a.perform(a.store.Delete(item.ID, tier))
+			a.deleteTask(item.ID, tier)
 		}
 	})
 }
 
-func emptyState(c *ui.Context, p palette, text string) {
-	ui.Column(c).Padding(16, 12).Center().Children(func() {
-		ui.Text(c, text).FontSize(12).TextColor(p.Muted)
+// rowActionsWidth holds a row's two action buttons.
+const rowActionsWidth = 2*control + 2
+
+// deleteTask deletes a task and offers to bring it back.
+func (a *app) deleteTask(id uint64, tier todo.Tier) {
+	deleted, err := a.store.Delete(id, tier)
+	a.perform(err)
+	if err != nil || deleted.Index < 0 {
+		return
+	}
+	status := locales.StatusDeleted(truncateRunes(deleted.Item.Text, 14))
+	a.undo = &undoDelete{deleted, status}
+	a.setStatus(status)
+}
+
+// undoDeleteTask puts the task deleted last back where it was.
+func (a *app) undoDeleteTask() {
+	if a.undo == nil {
+		return
+	}
+	a.perform(a.store.Restore(a.undo.deleted))
+}
+
+// undoDelete is the task deleted last, while the status line offers to
+// bring it back: until the next change, or the panel closes.
+type undoDelete struct {
+	deleted todo.Deleted
+	status  string
+}
+
+// emptyState says that a list is empty, and what to do about it.
+func emptyState(c *ui.Context, p palette, text, hint string) {
+	ui.Column(c).Padding(20, inset).Center().Gap(4).Children(func() {
+		ui.Text(c, text).FontSize(textBody).TextColor(p.Muted)
+		if hint != "" {
+			ui.Text(c, hint).FontSize(textSmall).TextColor(p.Muted)
+		}
 	})
 }
 
@@ -415,7 +530,14 @@ func (a *app) focusQuickAdd(c *ui.Context) {
 // selection, and the other keys act on the selected task. The arrows of
 // the quick-add field start it (quickAddView).
 func (a *app) listKeys(c *ui.Context, list ui.Element, tasks []taskRef) {
-	if a.editingID != 0 || len(tasks) == 0 {
+	if a.editingID != 0 {
+		return
+	}
+	if a.undo != nil && list.Shortcut(ui.Cmd, ui.KeyZ) {
+		a.undoDeleteTask()
+		return
+	}
+	if len(tasks) == 0 {
 		return
 	}
 	i := slices.IndexFunc(tasks, func(t taskRef) bool { return t.tier == a.selTier && t.item.ID == a.selID })
@@ -460,7 +582,7 @@ func (a *app) listKeys(c *ui.Context, list ui.Element, tasks []taskRef) {
 			a.pomodoro.StartTask(t.item, t.tier, 0)
 		}
 	case list.Shortcut(ui.Cmd, ui.KeyBackspace):
-		a.perform(a.store.Delete(t.item.ID, t.tier))
+		a.deleteTask(t.item.ID, t.tier)
 		rest := slices.Delete(slices.Clone(tasks), i, i+1)
 		if len(rest) == 0 {
 			a.focusQuickAdd(c)
@@ -489,18 +611,37 @@ func (a *app) moveTask(t taskRef, step int) {
 	a.selTier, a.selScroll = tiers[j], true
 }
 
+// statusView is the line of what went wrong or what was just done, over
+// the quick-add field; after a delete it offers to undo it.
+func (a *app) statusView(c *ui.Context, p palette) {
+	status := a.statusText()
+	if status == "" {
+		return
+	}
+	ui.Row(c).MinHeight(28).Padding(4, 2, 4, inset).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, status).Grow(1).FontSize(textSmall).TextColor(p.Muted).MaxLines(2).Ellipsis("…")
+		if a.undo != nil && a.undo.status == status {
+			if textButton(c, "", nil, locales.Undo(), locales.Undo(), p).Clicked() {
+				a.undoDeleteTask()
+			}
+		}
+	})
+}
+
 func (a *app) quickAddView(c *ui.Context, p palette, tasks []taskRef) {
-	rule(c, p, 1)
-	// Lined up as the next task row: the plus under the rows' check circles,
-	// the text where their text starts (taskRow: 8+10+2+7 to the circle's
-	// 22pt box, 7 more to the text).
-	ui.Row(c).Padding(10, 14, 10, 32).Gap(12).AlignItems(ui.Center).Background(paperColor(c, p)).Children(func() {
-		glyph(c, "plus", icons.plus, 12, p.Faint)
+	// A field that reads as the next task row: the plus on the check
+	// circles' column, the text where the tasks' text starts.
+	field := ui.Row(c).Height(rowHeight).Padding(0, inset, 0, iconAxis-control/2-inset).Gap(2).AlignItems(ui.Center).Radius(radius).Background(p.Hover)
+	field.Children(func() {
+		ui.Box(c).Size(control, control).Center().Children(func() {
+			glyph(c, "plus", icons.plus, 14, p.Faint)
+		})
 		placeholder := locales.QuickAddPlaceholder()
 		if a.activeTag != "" {
 			placeholder = locales.QuickAddTagPlaceholder(a.activeTag)
 		}
-		input := ui.TextInput(c.Key("quick-add"), &a.quickAdd).Grow(1).Bind(&a.quickAddHandle).Label(locales.QuickAdd()).Placeholder(placeholder).Background(paperColor(c, p)).Border(0, p.Paper).Radius(0).FontSize(13).Padding(6, 0)
+		input := ui.TextInput(c.Key("quick-add"), &a.quickAdd).Grow(1).Bind(&a.quickAddHandle).Label(locales.QuickAdd()).Placeholder(placeholder).
+			Background(ui.Transparent).Border(0, ui.Transparent).Radius(0).FontSize(textTitle).Padding(6, 0, 6, 2)
 		switch {
 		case input.Shortcut(0, ui.KeyUp) && len(tasks) > 0:
 			a.selectTask(c, tasks[len(tasks)-1]) // the list is above the field
@@ -536,9 +677,10 @@ func (a *app) submitQuickAdd(c *ui.Context, tier todo.Tier) {
 	a.quickAddHandle.Focus(c)
 }
 
+// toolbarView is the panel's last line. Its buttons' fills reach past the
+// edge, so their icons and text keep it.
 func (a *app) toolbarView(c *ui.Context, p palette) {
-	rule(c, p, 1)
-	ui.Row(c).Padding(9, 14).Gap(8).AlignItems(ui.Center).Background(paperColor(c, p)).Children(func() {
+	ui.Row(c).Height(control).Padding(0, edge-inset-6).Gap(2).AlignItems(ui.Center).Children(func() {
 		open := textButton(c, "doc.text", icons.file, "todos.md", locales.OpenFile(), p)
 		if open.Clicked() {
 			a.openTodoFile()
@@ -554,6 +696,10 @@ func (a *app) toolbarView(c *ui.Context, p palette) {
 		ui.Spacer(c)
 		if iconButton(c, "slider.horizontal.3", icons.sliders, locales.Settings(), p).Clicked() {
 			a.showSettings = !a.showSettings
+			if a.showSettings && loginSwitch {
+				// As the system has it: Task Manager can turn it off.
+				a.openAtLogin = mygo.App.OpenAtLogin()
+			}
 		}
 		if iconButton(c, "questionmark.circle", icons.help, locales.Help(), p).Clicked() {
 			a.showHelp = !a.showHelp
@@ -566,50 +712,56 @@ func (a *app) toolbarView(c *ui.Context, p palette) {
 }
 
 func (a *app) helpView(c *ui.Context, p palette) {
-	ui.Column(c).Padding(12).Gap(9).Background(paperColor(c, p)).Children(func() {
-		ui.Row(c).Gap(7).AlignItems(ui.Center).Children(func() {
-			glyph(c, "questionmark.circle", icons.help, 13, p.Muted)
-			ui.Text(c, locales.HelpTitle()).FontSize(11.5).FontWeight(600).TextColor(p.Ink)
-		})
-		for _, line := range []string{
-			locales.Help1(), locales.Help2(), locales.Help3(), locales.Help4(), locales.Help5(),
-			locales.Help6(), locales.Help7(), locales.Help8(), locales.Help9(), locales.Help10(),
-		} {
-			ui.Text(c, line).FontSize(11).TextColor(p.Muted)
+	ui.Column(c).Padding(4, inset, 4, inset).Gap(8).Children(func() {
+		sectionHeading(c, p, locales.HelpTitle())
+		keys := keysFor(runtime.GOOS)
+		home, _ := os.UserHomeDir()
+		var lines []string
+		if a.hotkey != "" {
+			lines = append(lines, locales.Help1(hotkeyLabel(a.hotkey, runtime.GOOS)))
+		}
+		lines = append(lines,
+			locales.Help2(keys.enter, keys.altEnter, keys.cmdEnter), locales.Help3(keys.enter, keys.cmdDelete),
+			locales.Help4(keys.cmdArrows), locales.Help5(), locales.Help6(), locales.Help7(), locales.Help8(),
+			locales.Help9(), locales.Help10(displayPath(a.store.Path(), home, runtime.GOOS)))
+		for _, line := range lines {
+			ui.Text(c, line).FontSize(textSmall).TextColor(p.Muted)
 		}
 	})
 }
 
 // settingsView replaces the task list while the settings are open. Each
-// change applies and saves at once.
+// change applies and saves at once. Groups are 16 apart, split by a rule;
+// the settings in a group are 12 apart.
 func (a *app) settingsView(c *ui.Context, p palette) {
-	ui.Column(c).Padding(12, 14, 14, 14).Gap(12).Background(paperColor(c, p)).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.Settings()).FontSize(13).FontWeight(600).TextColor(p.Ink)
+	group := func(heading string, children func()) {
+		ui.Column(c).Gap(12).Children(func() {
+			if heading != "" {
+				sectionHeading(c, p, heading)
+			}
+			children()
+		})
+	}
+	ui.Column(c).Padding(12, edge, edge, edge).Gap(16).Children(func() {
+		ui.Row(c).FillWidth().Height(control).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, locales.Settings()).FontSize(textTitle).FontWeight(600).TextColor(p.Ink)
 			ui.Spacer(c)
-			if iconButton(c, "xmark", icons.close, locales.CloseSettings(), p).Clicked() {
+			// Its icon, not its fill, on the edge, as the switches below.
+			if iconButton(c, "xmark", icons.close, locales.CloseSettings(), p).MarginEnd(-5).Clicked() {
 				a.showSettings = false
 			}
 		})
-		ui.Text(c, locales.AutoSenseHeading()).FontSize(10.5).FontWeight(600).TextColor(p.Muted)
 		changed := false
-		settingRow(c, p, locales.AutoStartTitle(), locales.AutoStartNote(breakMinutes),
-			func() {
-				changed = ui.Switch(c, &a.autoSense.AutoStart).Label(locales.AutoStartTitle()).Changed() || changed
-			})
-		settingRow(c, p, locales.EndOnAwayTitle(), locales.EndOnAwayNote(),
-			func() {
-				changed = ui.Switch(c, &a.autoSense.EndOnAway).Label(locales.EndOnAwayTitle()).Changed() || changed
-			})
-		watchingAway := a.autoSense.watchesAway()
-		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, locales.AwayLabel()).FontSize(12).TextColor(p.Ink)
-			ui.Row(c).Children(func() { // the track only as wide as its segments
-				if ui.Segmented(c, &a.awayIndex, minuteLabels(awayPresets)...).Label(locales.AwayLabel()).Disabled(!watchingAway).Changed() {
-					a.autoSense.AwayMinutes = awayPresets[a.awayIndex]
-					changed = true
-				}
-			})
+		group(locales.AutoSenseHeading(), func() {
+			settingRow(c, p, locales.AutoStartTitle(), locales.AutoStartNote(breakMinutes),
+				func() {
+					changed = ui.Switch(c, &a.autoSense.AutoStart).Label(locales.AutoStartTitle()).Changed() || changed
+				})
+			settingRow(c, p, locales.EndOnAwayTitle(), locales.EndOnAwayNote(),
+				func() {
+					changed = ui.Switch(c, &a.autoSense.EndOnAway).Label(locales.EndOnAwayTitle()).Changed() || changed
+				})
+			watchingAway := a.autoSense.watchesAway()
 			note := locales.AwayNote()
 			if a.autoSense.ActivityAware {
 				note = locales.AwayNoteActivity()
@@ -617,46 +769,63 @@ func (a *app) settingsView(c *ui.Context, p palette) {
 			if !watchingAway {
 				note = locales.AwayNoteUnused()
 			}
-			ui.Text(c, note).FontSize(11).TextColor(p.Muted)
-		})
-		rule(c, p, 1)
-		settingRow(c, p, locales.SitSettingTitle(), locales.SitSettingNote(),
-			func() {
-				changed = ui.Switch(c, &a.autoSense.SitReminder).Label(locales.SitSettingTitle()).Changed() || changed
+			choiceRow(c, p, locales.AwayLabel(), note, func() {
+				if ui.Segmented(c, &a.awayIndex, minuteLabels(awayPresets)...).Label(locales.AwayLabel()).Disabled(!watchingAway).Changed() {
+					a.autoSense.AwayMinutes = awayPresets[a.awayIndex]
+					changed = true
+				}
 			})
-		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, locales.SitLabel()).FontSize(12).TextColor(p.Ink)
-			ui.Row(c).Children(func() { // the track only as wide as its segments
+		})
+		rule(c, p)
+		group("", func() {
+			settingRow(c, p, locales.SitSettingTitle(), locales.SitSettingNote(),
+				func() {
+					changed = ui.Switch(c, &a.autoSense.SitReminder).Label(locales.SitSettingTitle()).Changed() || changed
+				})
+			choiceRow(c, p, locales.SitLabel(), locales.SitStudy(), func() {
 				if ui.Segmented(c, &a.sitIndex, minuteLabels(sitPresets)...).Label(locales.SitLabel()).Disabled(!a.autoSense.SitReminder).Changed() {
 					a.autoSense.SitMinutes = sitPresets[a.sitIndex]
 					changed = true
 				}
 			})
-			ui.Text(c, locales.SitStudy()).FontSize(11).TextColor(p.Muted)
 		})
-		rule(c, p, 1)
-		settingRow(c, p, locales.ActivityTitle(), locales.ActivityNote(),
-			func() {
-				changed = ui.Switch(c, &a.autoSense.ActivityAware).Label(locales.ActivityTitle()).Changed() || changed
-			})
+		if activitySupported {
+			rule(c, p)
+			settingRow(c, p, locales.ActivityTitle(), locales.ActivityNote(),
+				func() {
+					changed = ui.Switch(c, &a.autoSense.ActivityAware).Label(locales.ActivityTitle()).Changed() || changed
+				})
+		}
 		if !a.autoSense.watches() && !a.autoSense.ActivityAware {
-			ui.Text(c, locales.AllOffNote()).FontSize(11).TextColor(p.Muted)
+			ui.Text(c, locales.AllOffNote()).FontSize(textSmall).TextColor(p.Muted)
 		}
 		if changed {
 			a.setAutoSense(a.autoSense)
 		}
-		rule(c, p, 1)
-		ui.Text(c, locales.LanguageHeading()).FontSize(10.5).FontWeight(600).TextColor(p.Muted)
-		langs := mygo.App.Languages()
-		names := make([]string, len(langs))
-		for i, tag := range langs {
-			names[i] = i18n.Autonym(tag)
+		if loginSwitch {
+			rule(c, p)
+			group(locales.StartupHeading(), func() {
+				settingRow(c, p, locales.OpenAtLoginTitle(), locales.OpenAtLoginNote(),
+					func() {
+						if ui.Switch(c, &a.openAtLogin).Label(locales.OpenAtLoginTitle()).Changed() {
+							a.setOpenAtLogin(a.openAtLogin)
+						}
+					})
+			})
 		}
-		shown := slices.Index(langs, c.Locale())
-		ui.Row(c).Children(func() {
-			if ui.Segmented(c, &shown, names...).Label(locales.LanguageHeading()).Changed() {
-				mygo.App.SetLocale(langs[shown]) // kept for the next launches
+		rule(c, p)
+		group(locales.LanguageHeading(), func() {
+			langs := mygo.App.Languages()
+			names := make([]string, len(langs))
+			for i, tag := range langs {
+				names[i] = i18n.Autonym(tag)
 			}
+			shown := slices.Index(langs, c.Locale())
+			ui.Row(c).Children(func() {
+				if ui.Segmented(c, &shown, names...).Label(locales.LanguageHeading()).Changed() {
+					mygo.App.SetLocale(langs[shown]) // kept for the next launches
+				}
+			})
 		})
 	})
 }
@@ -673,10 +842,19 @@ func minuteLabels(presets []int) []string {
 func settingRow(c *ui.Context, p palette, title, note string, control func()) {
 	ui.Column(c).Gap(4).Children(func() {
 		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(12).TextColor(p.Ink).Grow(1)
+			ui.Text(c, title).FontSize(textBody).TextColor(p.Ink).Grow(1)
 			control()
 		})
-		ui.Text(c, note).FontSize(11).TextColor(p.Muted)
+		ui.Text(c, note).FontSize(textSmall).TextColor(p.Muted)
+	})
+}
+
+// choiceRow is a setting's title over its choices, its note below.
+func choiceRow(c *ui.Context, p palette, title, note string, choices func()) {
+	ui.Column(c).Gap(6).Children(func() {
+		ui.Text(c, title).FontSize(textBody).TextColor(p.Ink)
+		ui.Row(c).Children(choices) // the track only as wide as its segments
+		ui.Text(c, note).FontSize(textSmall).TextColor(p.Muted)
 	})
 }
 
@@ -717,37 +895,35 @@ func (a *app) finishEdit(c *ui.Context, save bool) {
 	}
 }
 
+// promptBackground is the break prompt window's color before its first
+// frame: the palette's paper, light and dark.
+const promptBackground = "light-dark(#F9F9F9, #2C2C2E)"
+
 func (a *app) breakPromptView(c *ui.Context) {
 	p := applyPalette(c)
 	timer := a.pomodoro.Snapshot()
 	streak := timer.StreakSeconds / 60
 	tip, hamster := breakAdvice(max(streak, timer.SessionFocusMinutes))
-	ui.Column(c).Fill().Background(p.Paper).Children(func() {
-		ui.Column(c).Padding(14, 16, 12, 16).Center().Gap(6).Background(p.Paper).Children(func() {
-			ui.Image(c, hamster).Size(64, 64).Fit(ui.Contain)
-			ui.Text(c, locales.PromptTitle()).FontSize(16).FontWeight(600).TextColor(p.Ink)
+	ui.Column(c).Fill().Padding(16, 20).Background(p.Paper).Children(func() {
+		ui.Column(c).Grow(1).Center().Justify(ui.Center).Gap(4).Children(func() {
+			ui.Image(c, hamster).Size(56, 56).Fit(ui.Contain)
+			ui.Text(c, locales.PromptTitle()).FontSize(16).FontWeight(600).TextColor(p.Ink).Padding(4, 0, 0, 0)
+			ui.Text(c, locales.PromptDone(timer.SessionFocusMinutes)).FontSize(textBody).TextColor(p.Muted)
+			// A break skipped since the last rest: say how long it has been.
+			if streak > timer.SessionFocusMinutes {
+				ui.Text(c, locales.PromptStreak(streak)).FontSize(textBody).FontWeight(600).TextColor(p.Ink).TextAlign(ui.Center)
+			}
+			ui.Text(c, tip).FontSize(textTitle).TextColor(p.Ink).TextAlign(ui.Center).Padding(8, 0, 0, 0)
+			ui.Text(c, locales.PromptRest(breakMinutes)).FontSize(textSmall).TextColor(p.Muted)
 		})
-		rule(c, p, 1)
-		ui.Column(c).Fill().Center().Padding(16, 20).Gap(12).Children(func() {
-			ui.Column(c).Center().Gap(5).Children(func() {
-				ui.Text(c, locales.PromptDone(timer.SessionFocusMinutes)).Font("Menlo").FontSize(14).TextColor(p.Ink)
-				// A break skipped since the last rest: say how long it has been.
-				if streak > timer.SessionFocusMinutes {
-					ui.Text(c, locales.PromptStreak(streak)).FontSize(12).FontWeight(600).TextColor(p.Ink).TextAlign(ui.Center)
-				}
-			})
-			ui.Column(c).Center().Gap(3).Children(func() {
-				ui.Text(c, tip).FontSize(12).TextColor(p.Ink).TextAlign(ui.Center)
-				ui.Text(c, locales.PromptRest(breakMinutes)).FontSize(11).TextColor(p.Muted)
-			})
-			ui.Row(c).Gap(12).Children(func() {
-				if textButton(c, "arrow.right", icons.arrow, locales.Skip(), locales.SkipBreak(), p).Clicked() {
-					a.pomodoro.Skip()
-				}
-				if textButton(c, "", icons.catAsleep, locales.StartBreak(), locales.StartBreak(), p).Clicked() {
-					a.pomodoro.StartBreak()
-				}
-			})
+		// The main action last, filled; skipping beside it, quieter.
+		ui.Row(c).FillWidth().Gap(8).Padding(12, 0, 0, 0).Children(func() {
+			if secondaryButton(c, locales.Skip(), p).Grow(1).Basis(0).Tooltip(locales.SkipBreak()).Clicked() {
+				a.pomodoro.Skip()
+			}
+			if primaryButton(c, locales.StartBreak(), p).Grow(1).Basis(0).Clicked() {
+				a.pomodoro.StartBreak()
+			}
 		})
 	})
 }

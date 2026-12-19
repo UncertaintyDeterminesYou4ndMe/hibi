@@ -104,3 +104,18 @@ func TestSortedIsStableAndDoesNotMutate(t *testing.T) {
 		t.Fatalf("order=%v input=%v", order, items)
 	}
 }
+
+// An editor on Windows may save the file with CRLF line endings and a byte
+// order mark: the marks at the end of a line must still read as marks.
+func TestParseWindowsLineEndings(t *testing.T) {
+	input := "# Todos\n\n## 今日 2026-07-17\n\n- [ ] 写报告 #work !1 ⏱40m\n\n## 三日\n\n- [ ] 三日任务 !2\n\n## 本周\n\n- [x] 周任务\n\n## 归档\n\n### 2026-07-16\n\n- [x] 昨天\n"
+	want := Parse(input)
+	windows := Parse("\ufeff" + strings.ReplaceAll(input, "\n", "\r\n"))
+	if !windows.SameContent(want) || windows.ArchiveBody != want.ArchiveBody {
+		t.Fatalf("CRLF parse differs:\n%#v\nwant\n%#v", windows, want)
+	}
+	item := windows.TodayItems[0]
+	if item.Text != "写报告" || item.Quadrant != Quadrant1 || item.FocusMinutes != 40 {
+		t.Fatalf("marks not read from a CRLF line: %#v", item)
+	}
+}

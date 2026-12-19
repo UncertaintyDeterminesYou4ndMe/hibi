@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
@@ -21,6 +22,17 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
+
+// trayShowsTitle tells whether the tray shows text beside its icon: only
+// the macOS menu bar does. Elsewhere the tooltip says what the title would
+// (trayTooltipFor).
+const trayShowsTitle = runtime.GOOS == "darwin"
+
+// loginSwitch tells whether the settings offer opening Hibi at login, as
+// mygo.App.SetOpenAtLogin does it. On macOS scripts/install-launchagent.sh
+// does it instead, which the system's login items would not report. Tests
+// change it to see the settings of other systems.
+var loginSwitch = runtime.GOOS != "darwin"
 
 // defaultHotkey opens the panel from any app. ⌃Space and ⌃⌥Space switch
 // input sources and ⌥Space opens the ChatGPT and Claude apps, so it stays
@@ -92,6 +104,13 @@ type app struct {
 	editFocused  bool
 	editStarting bool
 	editSubmit   bool // Enter was pressed in the edit
+	// hotkey is the global shortcut registered, "" with none (registerHotkey).
+	hotkey string
+	// openAtLogin backs the settings' switch (loginSwitch).
+	openAtLogin bool
+	// undo is the task deleted last, while the status line offers to bring
+	// it back (deleteTask).
+	undo *undoDelete
 	// The keyboard's selection in the task list (listKeys); selID 0 is none.
 	listHandle  ui.Handle
 	listFocused bool
@@ -146,6 +165,9 @@ func (a *app) ready() {
 	a.startWatching()
 	a.startPresence()
 	a.registerHotkey()
+	if loginSwitch {
+		a.openAtLoginByDefault()
+	}
 	a.deskAPIStop = a.startDeskAPI()
 }
 
@@ -169,6 +191,42 @@ func (a *app) registerHotkey() {
 	}
 	if err := mygo.GlobalShortcut.Register(hotkey, a.togglePanel); err != nil {
 		a.setStatus(locales.StatusHotkeyUnavailable(hotkey, err.Error()))
+		return
+	}
+	a.hotkey = hotkey
+}
+
+// openAtLoginByDefault opens Hibi at login from its first launch on, since
+// it times the user only while it runs. Turned off in the settings or in
+// Task Manager, it stays off: settings.json keeps the choice. Main thread.
+func (a *app) openAtLoginByDefault() {
+	prefs := loadPreferences()
+	if prefs.OpenAtLogin != nil {
+		return
+	}
+	if err := mygo.App.SetOpenAtLogin(true); err != nil {
+		log.Printf("hibi: open at login: %v", err)
+		return
+	}
+	open := true
+	prefs.OpenAtLogin = &open
+	if err := savePreferences(prefs); err != nil {
+		log.Printf("hibi: save open at login: %v", err)
+	}
+}
+
+// setOpenAtLogin applies the settings' switch and keeps the choice. Main
+// thread.
+func (a *app) setOpenAtLogin(open bool) {
+	if err := mygo.App.SetOpenAtLogin(open); err != nil {
+		a.openAtLogin = mygo.App.OpenAtLogin()
+		a.setStatus(locales.StatusLoginFailed(err.Error()))
+		return
+	}
+	prefs := loadPreferences()
+	prefs.OpenAtLogin = &open
+	if err := savePreferences(prefs); err != nil {
+		a.setStatus(locales.StatusSettingsNotSaved(err.Error()))
 	}
 }
 
@@ -390,9 +448,12 @@ func (a *app) newPanel() *mygo.Window {
 		Focusable: true, Hidden: true, Shadow: true,
 		// The system popover draws its material, rounded corners, shadow
 		// and the arrow to the tray icon; the view skips its own paper
-		// where ui.Context.Vibrancy says the material shows.
-		Popover: true,
-		Content: ui.View(a.panelView),
+		// where ui.Context.Vibrancy says the material shows. Windows has no
+		// popover: from Windows 11 22H2 the flyout shows Acrylic, as the
+		// shell's tray flyouts do, and the paper elsewhere (paperColor).
+		Popover:  true,
+		Vibrancy: mygo.VibrancyPopover,
+		Content:  ui.View(a.panelView),
 	})
 	a.panelMu.Lock()
 	a.panel = panel
@@ -449,6 +510,12 @@ func (a *app) resetPanelState() {
 	a.editingActive.Store(false)
 	a.editingID = 0
 	a.clearSelection()
+	if a.undo != nil {
+		if a.statusText() == a.undo.status {
+			a.setStatus("")
+		}
+		a.undo = nil
+	}
 	a.pomodoro.SetFineTicks(false)
 }
 
@@ -485,7 +552,9 @@ func (a *app) refreshTray() {
 	sat, _ := a.sitting.Load().(sitting)
 	today := time.Duration(a.todayFocusSeconds(timer)) * time.Second
 	mood, tip := catMoodFor(timer.Phase, today, sat)
-	if tip == "" {
+	if !trayShowsTitle {
+		tip = trayTooltipFor(trayStatus(timer, remaining), mood, tip)
+	} else if tip == "" {
 		tip = locales.TrayTooltip()
 	}
 	if catMood(a.trayMood.Swap(int32(mood))) != mood {
@@ -524,6 +593,32 @@ func trayTitle(s pomodoroSnapshot, openToday int) string {
 		return strconv.Itoa(openToday)
 	}
 	return ""
+}
+
+// trayStatus is what the tooltip says of the timer where the tray shows no
+// title: trayTitle's words, with the open tasks said in full.
+func trayStatus(s pomodoroSnapshot, openToday int) string {
+	if s.Phase == phaseIdle {
+		if openToday > 0 {
+			return locales.TrayOpenToday(openToday)
+		}
+		return ""
+	}
+	return trayTitle(s, openToday)
+}
+
+// trayTooltipFor is the tooltip where the tray shows no title: the timer's
+// status on the first line, and why the cat is tired on the second. A
+// break says it once, as the status.
+func trayTooltipFor(status string, mood catMood, moodTip string) string {
+	tip := locales.TrayTooltip()
+	if status != "" {
+		tip = locales.TrayTooltipStatus(status)
+	}
+	if moodTip != "" && mood != moodAsleep {
+		tip += "\n" + moodTip
+	}
+	return tip
 }
 
 // todayFocusSeconds is today's recorded focus plus the running session.
@@ -579,7 +674,10 @@ func (a *app) statusText() string {
 	return a.status
 }
 
+// perform reports the outcome of a change made in the panel. Any change
+// ends the offer to undo a delete. Main thread only.
 func (a *app) perform(err error) {
+	a.undo = nil
 	if errors.Is(err, todo.ErrEmptyText) {
 		a.setStatus(locales.ErrEmptyText())
 	} else if err != nil {
@@ -591,7 +689,17 @@ func (a *app) perform(err error) {
 
 func (a *app) openTodoFile() {
 	go func() {
-		if err := mygo.Shell.OpenPath(a.store.Path()); err != nil {
+		path := a.store.Path()
+		err := mygo.Shell.OpenPath(path)
+		if err != nil && runtime.GOOS == "windows" {
+			// Windows has no app for .md files until one is installed;
+			// Notepad opens them.
+			cmd := exec.Command("notepad.exe", path)
+			if err = cmd.Start(); err == nil {
+				_ = cmd.Process.Release()
+			}
+		}
+		if err != nil {
 			a.setStatus(locales.StatusOpenFailed(err.Error()))
 		}
 	}()
@@ -616,7 +724,7 @@ func (a *app) ShowBreakPrompt(focusMinutes, restMinutes int) {
 		Title: locales.PromptTitle(), Width: 320, Height: 280,
 		DisableResize: true, DisableMinimize: true, DisableMaximize: true,
 		DisableFullScreen: true, AlwaysOnTop: true, SkipTaskbar: true, Panel: true, Frameless: true,
-		BackgroundColor: "light-dark(#f5f5f3, #111113)",
+		BackgroundColor: promptBackground,
 		Content:         ui.View(a.breakPromptView),
 	})
 	allowClose := &atomic.Bool{}
@@ -687,6 +795,10 @@ type preferences struct {
 	Hotkey       string          `json:"hotkey,omitempty"`
 	DeskAPI      *deskAPIPrefs   `json:"deskApi,omitempty"`
 	AutoSense    *autoSensePrefs `json:"autoSense,omitempty"`
+	// OpenAtLogin is the user's choice of opening Hibi at login, nil
+	// before Hibi first set it (openAtLoginByDefault). Not used on macOS
+	// (loginSwitch).
+	OpenAtLogin *bool `json:"openAtLogin,omitempty"`
 }
 
 // autoSensePrefs is the "autoSense" block of settings.json. A field left
@@ -720,7 +832,7 @@ func (p preferences) autoSense() autoSense {
 			s.SitMinutes = a.SitMinutes
 		}
 		if a.ActivityAware != nil {
-			s.ActivityAware = *a.ActivityAware
+			s.ActivityAware = *a.ActivityAware && activitySupported
 		}
 	}
 	return s
