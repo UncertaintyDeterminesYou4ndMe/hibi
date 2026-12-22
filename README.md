@@ -19,6 +19,7 @@ The app is written in **Go** with [MyGo](https://github.com/egoist/mygo) native 
   - Skipping a break goes straight into the next focus session.
   - **Stop** ends the session, but time at the computer still counts as focus. If you are still there 10 minutes (the break length) later, a session starts that began at the stop. If you leave, the time before you left is recorded, and the next session starts when you are back. To not be timed, pause instead.
   - A sitting reminder: after 30 minutes at the computer (45 or 60 in the settings) without a break of 3 minutes, a notification asks you to get up and walk for 3 minutes. The focus countdown keeps running, and a walk shorter than the away time does not end the session. Three minutes without input counts as having got up and starts the sitting time over. In a small trial (Duran et al. 2023), a 5-minute walk every 30 minutes lowered both blood sugar and blood pressure, and walks every 60 minutes did not lower blood sugar. So a long focus session (50 or 60 minutes) can still break up the sitting.
+  - Your own line in the reminders: text typed in the settings shows in the sitting reminder and in the focus-end prompt. Empty by default
   - Activity awareness (macOS): while a video plays or a call goes on, not touching the computer counts as being at it, not as leaving or getting up. When focus ends while you type, the prompt and its chime wait for a pause of 8 seconds (3 minutes at most); in a call, for the call to end (an hour at most). A sitting reminder also waits for the call to end. Hibi reads only system state: whether a process other than a keep-awake tool keeps the display awake, whether the default microphone is in use, and the time since the last key press. It takes no screenshots and reads no window, screen or audio content.
   - With all of these off, Hibi does not read the keyboard and mouse idle time at all.
   - Known limit: reading or watching a video for the away time without touching anything also counts as leaving.
@@ -180,11 +181,12 @@ Opening the panel used to cost memory that never came back, about 4.5 MB each ti
     "sitReminder": true,
     "sitMinutes": 30,
     "activityAware": true
-  }
+  },
+  "reminderNote": "Look out of the window"
 }
 ```
 
-On Windows it also has `"openAtLogin"`, the choice of opening Hibi at login. The panel's settings write `autoSense` and apply it at once. `awayMinutes` takes 3, 5, 10, 15 or 30, and `sitMinutes` 30, 45 or 60; a field left out keeps its default (on, on, 5, on, 30, on).
+On Windows it also has `"openAtLogin"`, the choice of opening Hibi at login. The panel's settings write `autoSense` and apply it at once. `awayMinutes` takes 3, 5, 10, 15 or 30, and `sitMinutes` 30, 45 or 60; a field left out keeps its default (on, on, 5, on, 30, on). `reminderNote` is your own line in the reminders, up to 40 characters; the settings write it too.
 
 `hotkey` takes names such as `Ctrl`, `Alt`, `Shift`, `Cmd` joined with `+`; `"off"` turns the shortcut off. The default avoids `⌃Space` and `⌃⌥Space` (input source switching) and `⌥Space` (ChatGPT, Claude). Restart Hibi after editing the file.
 

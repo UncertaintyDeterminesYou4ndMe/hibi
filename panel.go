@@ -802,6 +802,15 @@ func (a *app) settingsView(c *ui.Context, p palette) {
 		if changed {
 			a.setAutoSense(a.autoSense)
 		}
+		rule(c, p)
+		ui.Column(c).Gap(6).Children(func() {
+			ui.Text(c, locales.NoteTitle()).FontSize(textBody).TextColor(p.Ink)
+			if ui.TextInput(c.Key("reminder-note"), &a.noteText).FillWidth().MaxLength(noteMaxLength).Label(locales.NoteTitle()).Placeholder(locales.NotePlaceholder()).
+				Background(p.Hover).Border(0, ui.Transparent).Radius(radius).FontSize(textBody).Padding(6, inset).Changed() {
+				a.saveNote()
+			}
+			ui.Text(c, locales.NoteNote()).FontSize(textSmall).TextColor(p.Muted)
+		})
 		if loginSwitch {
 			rule(c, p)
 			group(locales.StartupHeading(), func() {
@@ -899,6 +908,20 @@ func (a *app) finishEdit(c *ui.Context, save bool) {
 // frame: the palette's paper, light and dark.
 const promptBackground = "light-dark(#F9F9F9, #2C2C2E)"
 
+const promptWidth = 320
+
+// noteMaxLength keeps the user's own line in the reminders to two lines of
+// the break prompt.
+const noteMaxLength = 40
+
+// promptHeight is the break prompt's height: taller with the user's note.
+func promptHeight(note string) int {
+	if note == "" {
+		return 280
+	}
+	return 324
+}
+
 func (a *app) breakPromptView(c *ui.Context) {
 	p := applyPalette(c)
 	timer := a.pomodoro.Snapshot()
@@ -914,6 +937,9 @@ func (a *app) breakPromptView(c *ui.Context) {
 				ui.Text(c, locales.PromptStreak(streak)).FontSize(textBody).FontWeight(600).TextColor(p.Ink).TextAlign(ui.Center)
 			}
 			ui.Text(c, tip).FontSize(textTitle).TextColor(p.Ink).TextAlign(ui.Center).Padding(8, 0, 0, 0)
+			if note := a.reminderNote(); note != "" {
+				ui.Text(c, note).FontSize(textTitle).FontWeight(600).TextColor(p.Ink).TextAlign(ui.Center).MaxLines(2).Ellipsis("…")
+			}
 			ui.Text(c, locales.PromptRest(breakMinutes)).FontSize(textSmall).TextColor(p.Muted)
 		})
 		// The main action last, filled; skipping beside it, quieter.

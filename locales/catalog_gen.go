@@ -1094,6 +1094,36 @@ func (msgs Messages) SitStudy() string {
 	return Catalog.Format(msgs.locale, "sitStudy", nil)
 }
 
+// NoteTitle says "Your own line in reminders"
+// in the language the app shows.
+func NoteTitle() string { return In(i18n.Locale()).NoteTitle() }
+
+// NoteTitle says "Your own line in reminders"
+// in the language of msgs.
+func (msgs Messages) NoteTitle() string {
+	return Catalog.Format(msgs.locale, "noteTitle", nil)
+}
+
+// NotePlaceholder says "Such as: look out of the window"
+// in the language the app shows.
+func NotePlaceholder() string { return In(i18n.Locale()).NotePlaceholder() }
+
+// NotePlaceholder says "Such as: look out of the window"
+// in the language of msgs.
+func (msgs Messages) NotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "notePlaceholder", nil)
+}
+
+// NoteNote says "Shown in the sitting reminder and in the prompt when focus ends. Leave it empty for none."
+// in the language the app shows.
+func NoteNote() string { return In(i18n.Locale()).NoteNote() }
+
+// NoteNote says "Shown in the sitting reminder and in the prompt when focus ends. Leave it empty for none."
+// in the language of msgs.
+func (msgs Messages) NoteNote() string {
+	return Catalog.Format(msgs.locale, "noteNote", nil)
+}
+
 // ActivityTitle says "Notice videos, calls and typing"
 // in the language the app shows.
 func ActivityTitle() string { return In(i18n.Locale()).ActivityTitle() }

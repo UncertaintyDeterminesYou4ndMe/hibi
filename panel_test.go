@@ -686,3 +686,54 @@ func TestPanelColumnsLineUp(t *testing.T) {
 		}
 	}
 }
+
+// The user's own line, typed in the settings, is kept and shows in the
+// reminders; the break prompt has room for the longest one.
+func TestReminderNote(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("AppData", t.TempDir())
+	if err := savePreferences(preferences{FocusMinutes: 30, Hotkey: "off"}); err != nil {
+		t.Fatal(err)
+	}
+	a, tt := newPanelTestApp(t)
+	a.autoSense = defaultAutoSense()
+	a.showSettings = true
+	tt.SetSize(panelWidth, 680)
+	tt.Scroll(panelWidth/2, 300, 0, 2000)
+	r, ok := tt.Find(locales.NoteTitle())
+	if !ok {
+		t.Fatal("the settings have no field for the note")
+	}
+	tt.ClickAt(panelWidth/2, r.Y+r.H+20) // the field is below its title
+	const note = "注意提肛3组20秒"
+	tt.Type(note + " ")
+	if got := loadPreferences(); got.ReminderNote != note || got.FocusMinutes != 30 || got.Hotkey != "off" {
+		t.Fatalf("saved %+v", got)
+	}
+	if got := withNote("起来走 3 分钟。", a.reminderNote()); got != "起来走 3 分钟。\n"+note {
+		t.Errorf("sitting reminder = %q", got)
+	}
+	if got := withNote("起来走 3 分钟。", ""); got != "起来走 3 分钟。" {
+		t.Errorf("sitting reminder without a note = %q", got)
+	}
+
+	long := strings.Repeat("提", noteMaxLength)
+	for _, text := range []string{note, long} {
+		a.setNote(text)
+		a.pomodoro.phase = phaseBreakPending
+		a.pomodoro.sessionFocusMinutes = 30
+		a.pomodoro.streak = 160 * 60 // the streak's line and the longest tip
+		height := promptHeight(text)
+		prompt := ui.NewTester(a.breakPromptView, promptWidth, height)
+		if !prompt.HasText(text) {
+			t.Fatalf("break prompt = %q", prompt.Texts())
+		}
+		rest, _ := prompt.Find(locales.PromptRest(breakMinutes))
+		title, _ := prompt.Find(locales.PromptTitle())
+		// The hamster is 56 tall, 8 above the title; the buttons take 40.
+		if title.Y-64 < 16 || rest.Y+rest.H > float32(height)-16-40 {
+			t.Errorf("the prompt does not fit: title %+v, rest %+v, height %d", title, rest, height)
+		}
+	}
+}

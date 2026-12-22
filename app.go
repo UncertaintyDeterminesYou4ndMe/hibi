@@ -13,6 +13,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -94,9 +95,14 @@ type app struct {
 	// autoSense, awayIndex (into awayPresets) and sitIndex (into sitPresets)
 	// back the settings view's
 	// controls, which write them between frames.
-	autoSense    autoSense
-	awayIndex    int
-	sitIndex     int
+	autoSense autoSense
+	awayIndex int
+	sitIndex  int
+	// noteText backs the settings' field for the user's own line in the
+	// reminders; note is the line as the reminders show it, trimmed, read
+	// off the UI goroutine too (setNote, reminderNote).
+	noteText     string
+	note         atomic.Value
 	editingID    uint64
 	editingTier  todo.Tier
 	editText     string
@@ -124,7 +130,9 @@ func newApp(store *todo.Store) *app {
 	if dir, err := configDir(); err == nil {
 		a.focusLog = openFocusLog(filepath.Join(dir, "focus.json"))
 	}
-	a.pomodoro = NewPomodoro(store, a, loadPreferences().focusMinutes())
+	prefs := loadPreferences()
+	a.setNote(prefs.ReminderNote)
+	a.pomodoro = NewPomodoro(store, a, prefs.focusMinutes())
 	a.pomodoro.busy = currentBusy
 	return a
 }
@@ -292,6 +300,36 @@ func (a *app) setAutoSense(s autoSense) {
 	}
 }
 
+// setNote sets the user's own line in the reminders.
+func (a *app) setNote(text string) {
+	a.noteText = text
+	a.note.Store(strings.TrimSpace(text))
+}
+
+// reminderNote is the user's own line in the reminders, "" with none.
+func (a *app) reminderNote() string {
+	note, _ := a.note.Load().(string)
+	return note
+}
+
+// saveNote applies the settings' field and keeps it. Main thread.
+func (a *app) saveNote() {
+	a.setNote(a.noteText)
+	prefs := loadPreferences()
+	prefs.ReminderNote = a.reminderNote()
+	if err := savePreferences(prefs); err != nil {
+		a.setStatus(locales.StatusSettingsNotSaved(err.Error()))
+	}
+}
+
+// withNote is a reminder's text with the user's own line under it.
+func withNote(body, note string) string {
+	if note == "" {
+		return body
+	}
+	return body + "\n" + note
+}
+
 // sitTooLong reminds the user to get up and walk. It runs on the presence
 // monitor's goroutine. The walk is shorter than the away threshold, so a
 // focus session that runs goes on. In a call the reminder waits for the
@@ -330,6 +368,7 @@ func (a *app) showSitReminder(sat time.Duration) {
 	if a.pomodoro.Snapshot().Phase == phaseFocus && away > sitBreak {
 		body = locales.SitNotifyBodyFocus()
 	}
+	body = withNote(body, a.reminderNote())
 	title := locales.SitNotifyTitle(int(sat / time.Minute))
 	go func() {
 		n := mygo.NewNotification(mygo.NotificationOptions{ID: "hibi-sit", Title: title, Body: body, Group: "hibi-sit"})
@@ -721,7 +760,7 @@ func (a *app) ShowBreakPrompt(focusMinutes, restMinutes int) {
 	// Closing the panel may have hidden Hibi; a hidden app shows no window.
 	mygo.App.Show()
 	prompt := mygo.NewWindow(mygo.WindowOptions{
-		Title: locales.PromptTitle(), Width: 320, Height: 280,
+		Title: locales.PromptTitle(), Width: promptWidth, Height: promptHeight(a.reminderNote()),
 		DisableResize: true, DisableMinimize: true, DisableMaximize: true,
 		DisableFullScreen: true, AlwaysOnTop: true, SkipTaskbar: true, Panel: true, Frameless: true,
 		BackgroundColor: promptBackground,
@@ -795,6 +834,8 @@ type preferences struct {
 	Hotkey       string          `json:"hotkey,omitempty"`
 	DeskAPI      *deskAPIPrefs   `json:"deskApi,omitempty"`
 	AutoSense    *autoSensePrefs `json:"autoSense,omitempty"`
+	// ReminderNote is the user's own line in the reminders (setNote).
+	ReminderNote string `json:"reminderNote,omitempty"`
 	// OpenAtLogin is the user's choice of opening Hibi at login, nil
 	// before Hibi first set it (openAtLoginByDefault). Not used on macOS
 	// (loginSwitch).
