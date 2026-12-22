@@ -157,6 +157,7 @@ Both suffix markers only count at the very end of the line (in either relative o
 - The timer at the header's right: **▶ 40m** starts a session of the length you picked last, in one click; the chevron beside it picks another length and starts it. While a session runs the timer turns dark and holds pause and stop.
 - Hover a task row: the play button starts a bound focus session for that task (using your last-picked length), and the trash icon deletes it. A delete shows **Undo** above the quick-add field until your next change or until the panel closes. While a session already runs, the play button moves the session to that task instead and the countdown continues: the previous task keeps the minutes it was timed, and the new task is credited from now on.
 - Right-click a task: edit, start focus (an explicit length always starts a new session), set/clear quadrant, move it to another tier, or delete.
+- **Claude Code** (macOS): with Claude Code sessions open, a line above the tasks counts those that ask you something, those that stopped and those that run. Click it for the list: each session with its question or its last words, its folder and how long it has waited. The `×` on a row hides the session until it does something again. Sessions untouched for over a day are only counted. Hibi reads this from `~/.claude` as the panel opens and every 15 s while it shows; it writes nothing there and sends nothing anywhere, and it never notifies you of a session.
 - Bottom toolbar: **todos.md** (opens `~/todos.md` in its default app; right-click to reveal it or copy the path), the help icon (inline usage help), and **退出**.
 
 ## Energy
@@ -226,6 +227,7 @@ Tests use temp directories, never your real `~/todos.md`. They cover parsing/ser
 - `pomodoro.go` — concurrency-safe focus/break state machine
 - `presence.go` — tells the timer when you leave and when you are back, from the keyboard/mouse idle time (`idle_darwin.go` reads it from Core Graphics off the main thread)
 - `focuslog.go` — per-day focus seconds behind the header total
+- `claude.go`, `internal/claude/` — the open Claude Code sessions: the panel's line and list, and reading them from `~/.claude`
 - `internal/todo/` — UI-independent Markdown model, parser, atomic persistence, rollover and task store
 - `*_test.go` — core, timer and headless native-UI tests
 - `mygo.json` — app identity, icon, version and packaging configuration

@@ -47,7 +47,14 @@ func (a *app) panelView(c *ui.Context) {
 			ui.Column(c).Padding(inset).Children(func() { a.toolbarView(c, p) })
 			return
 		}
+		now := time.Now()
+		sessions := a.claudeNow(now)
+		a.claudeLine(c, p, sessions)
 		ui.Scroll(c).Grow(1).MinHeight(0).MaxHeight(420).Children(func() {
+			if a.showClaude && len(sessions.waiting)+sessions.leftOpen > 0 {
+				ui.Column(c).Padding(inset).Children(func() { a.claudeList(c, p, sessions, now) })
+				rule(c, p)
+			}
 			// The list takes the keyboard from the quick-add field's arrows
 			// (listKeys); out of Tab's way, and the selected row shows it.
 			list := ui.Column(c.Key("tasks")).Padding(inset).Gap(12).Focusable().TabStop(false).FocusRing(false).Bind(&a.listHandle)

@@ -1293,3 +1293,63 @@ func HamsterIdle() string { return In(i18n.Locale()).HamsterIdle() }
 func (msgs Messages) HamsterIdle() string {
 	return Catalog.Format(msgs.locale, "hamsterIdle", nil)
 }
+
+// ClaudeSessions says "Claude Code sessions"
+// in the language the app shows.
+func ClaudeSessions() string { return In(i18n.Locale()).ClaudeSessions() }
+
+// ClaudeSessions says "Claude Code sessions"
+// in the language of msgs.
+func (msgs Messages) ClaudeSessions() string {
+	return Catalog.Format(msgs.locale, "claudeSessions", nil)
+}
+
+// ClaudeAsking says "{count} asking you"
+// in the language the app shows.
+func ClaudeAsking(count int) string { return In(i18n.Locale()).ClaudeAsking(count) }
+
+// ClaudeAsking says "{count} asking you"
+// in the language of msgs.
+func (msgs Messages) ClaudeAsking(count int) string {
+	return Catalog.Format(msgs.locale, "claudeAsking", map[string]any{"count": count})
+}
+
+// ClaudeStopped says "{count} stopped"
+// in the language the app shows.
+func ClaudeStopped(count int) string { return In(i18n.Locale()).ClaudeStopped(count) }
+
+// ClaudeStopped says "{count} stopped"
+// in the language of msgs.
+func (msgs Messages) ClaudeStopped(count int) string {
+	return Catalog.Format(msgs.locale, "claudeStopped", map[string]any{"count": count})
+}
+
+// ClaudeRunning says "{count} running"
+// in the language the app shows.
+func ClaudeRunning(count int) string { return In(i18n.Locale()).ClaudeRunning(count) }
+
+// ClaudeRunning says "{count} running"
+// in the language of msgs.
+func (msgs Messages) ClaudeRunning(count int) string {
+	return Catalog.Format(msgs.locale, "claudeRunning", map[string]any{"count": count})
+}
+
+// ClaudeLeftOpen says "{count, plural, one {# more is open, untouched for over a day} other {# more are open, untouched for over a day}}"
+// in the language the app shows.
+func ClaudeLeftOpen(count int) string { return In(i18n.Locale()).ClaudeLeftOpen(count) }
+
+// ClaudeLeftOpen says "{count, plural, one {# more is open, untouched for over a day} other {# more are open, untouched for over a day}}"
+// in the language of msgs.
+func (msgs Messages) ClaudeLeftOpen(count int) string {
+	return Catalog.Format(msgs.locale, "claudeLeftOpen", map[string]any{"count": count})
+}
+
+// ClaudeHide says "Hide until it does something"
+// in the language the app shows.
+func ClaudeHide() string { return In(i18n.Locale()).ClaudeHide() }
+
+// ClaudeHide says "Hide until it does something"
+// in the language of msgs.
+func (msgs Messages) ClaudeHide() string {
+	return Catalog.Format(msgs.locale, "claudeHide", nil)
+}

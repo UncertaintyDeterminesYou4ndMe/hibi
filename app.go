@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/UncertaintyDeterminesYou4ndMe/hibi/internal/claude"
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/internal/todo"
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/locales"
 	"github.com/egoist/mygo"
@@ -126,6 +127,14 @@ type app struct {
 	// dropSections is where the frame's rows are, for the task dragged over
 	// them (dropTasks).
 	dropSections []dropSection
+
+	// The open Claude Code sessions as last read (watchClaude); claudeRun
+	// counts the panel's openings. claudeHidden is the state (its Since) in
+	// which the user hid a session: it shows again once it did something.
+	claudeSessions atomic.Pointer[[]claude.Session]
+	claudeRun      atomic.Uint64
+	claudeHidden   map[string]time.Time
+	showClaude     bool
 }
 
 func newApp(store *todo.Store) *app {
@@ -180,6 +189,8 @@ func (a *app) ready() {
 		a.openAtLoginByDefault()
 	}
 	a.deskAPIStop = a.startDeskAPI()
+	// So that the panel first opens with its line on Claude Code already.
+	go a.readClaude()
 }
 
 // trayMenu is the menu of the menu bar icon, in the app's language.
@@ -457,6 +468,7 @@ func (a *app) showPanel() {
 	panel.SetAlwaysOnTop(true)
 	a.quickAddHandle.Focus()
 	go a.drawWhenShown(panel)
+	go a.watchClaude(a.claudeRun.Add(1))
 }
 
 // drawWhenShown asks the panel for a frame every refresh until one builds
@@ -558,6 +570,7 @@ func (a *app) resetPanelState() {
 		}
 		a.undo = nil
 	}
+	a.showClaude = false
 	a.pomodoro.SetFineTicks(false)
 }
 

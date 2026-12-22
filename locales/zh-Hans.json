@@ -124,5 +124,11 @@
   "tipLong": "去爬几层楼梯，或者做 10 个深蹲。",
   "tipVeryLong": "太久没休息了，这次别跳过：去爬几层楼梯，再做一组俯卧撑。",
   "hamsterFocusing": "仓鼠陪你专注",
-  "hamsterIdle": "没在计时，仓鼠喝口水"
+  "hamsterIdle": "没在计时，仓鼠喝口水",
+  "claudeSessions": "Claude Code 会话",
+  "claudeAsking": "{count} 个在问你",
+  "claudeStopped": "{count} 个停了",
+  "claudeRunning": "{count} 个在跑",
+  "claudeLeftOpen": "另有 {count} 个开着，超过一天没动",
+  "claudeHide": "先隐藏，有新动静再显示"
 }
