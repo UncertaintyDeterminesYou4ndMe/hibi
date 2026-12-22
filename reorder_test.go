@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/internal/todo"
+	"github.com/UncertaintyDeterminesYou4ndMe/hibi/locales"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -121,5 +122,44 @@ func TestPanelDragIntoEmptyToday(t *testing.T) {
 	tt.Frame()
 	if data := a.store.Snapshot(); len(data.TodayItems) != 1 || len(data.WeekItems) != 0 {
 		t.Fatalf("data=%#v", data)
+	}
+}
+
+// A task keeps its timer when it is dragged to another section: its row
+// still shows the mark, and the minutes go to it.
+func TestPanelDragKeepsTimer(t *testing.T) {
+	a, tt := newPanelTestApp(t)
+	if err := a.store.Add("计时的", todo.Today); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.store.Add("本周的", todo.Week); err != nil {
+		t.Fatal(err)
+	}
+	a.pomodoro.StartTask(a.store.Snapshot().TodayItems[0], todo.Today, 40)
+	defer a.pomodoro.Stop()
+	setRemaining(a.pomodoro, 30*60)
+	tt.Frame()
+	// The header names the timed task too: its check button is in the row.
+	from, ok := tt.Find(locales.ToggleTask("计时的"))
+	if !ok {
+		t.Fatal("no row for the timed task")
+	}
+	to, _ := tt.Find("本周的")
+	x := from.X + 4
+	tt.Press(x, from.Y+4)
+	tt.Move(x, from.Y+12)
+	tt.Move(x, to.Y)
+	tt.Release(x, to.Y)
+	tt.Frame()
+	week := a.store.Snapshot().WeekItems
+	if len(week) != 2 || week[0].Text != "计时的" {
+		t.Fatalf("week=%v", week)
+	}
+	if _, ok := tt.Find(locales.TimingThisTask()); !ok {
+		t.Fatalf("the row lost its timer mark: %q", tt.Texts())
+	}
+	a.pomodoro.Stop()
+	if got := a.store.Snapshot().WeekItems[0].FocusMinutes; got != 10 {
+		t.Fatalf("credited %d minutes, want 10", got)
 	}
 }

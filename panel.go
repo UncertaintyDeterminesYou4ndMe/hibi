@@ -406,7 +406,7 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 		})
 
 		running := timer.Phase == phaseFocus || timer.Phase == phasePaused
-		bound := running && timer.BoundTaskID == item.ID && timer.BoundTaskTier == tier
+		bound := running && timer.BoundTaskID == item.ID
 		playLabel := locales.StartFocus()
 		if running {
 			playLabel = locales.TimeThisTask()

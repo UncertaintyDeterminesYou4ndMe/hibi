@@ -92,7 +92,7 @@ func TestStoreActions(t *testing.T) {
 	if err != nil || !changed {
 		t.Fatalf("update changed=%v err=%v", changed, err)
 	}
-	if err := store.CreditFocusMinutes("新正文", Week, 5); err != nil {
+	if err := store.CreditFocusMinutes(item.ID, "新正文", Week, 5); err != nil {
 		t.Fatal(err)
 	}
 	item = store.Snapshot().WeekItems[0]
@@ -257,4 +257,33 @@ func TestQuadrantPlacesTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("乙", "丙", "甲", "丁 改")
+}
+
+// The minutes go to the task that was timed, wherever it is by then.
+func TestCreditFindsTask(t *testing.T) {
+	store, _, id := newOrderStore(t, "同名", "写报告")
+	if err := store.Add("同名", ThreeDay); err != nil {
+		t.Fatal(err)
+	}
+	timed := id("写报告")
+	credit := func(id uint64, text string, tier Tier, minutes int) {
+		t.Helper()
+		if err := store.CreditFocusMinutes(id, text, tier, minutes); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.Place(timed, Today, Week, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.UpdateText(timed, "写周报", Week); err != nil {
+		t.Fatal(err)
+	}
+	credit(timed, "写报告", Today, 5)      // moved and renamed since
+	credit(12345678, "写周报", Today, 2)   // a new ID, in another tier
+	credit(12345678, "同名", ThreeDay, 3) // of two alike, the one in its tier
+	credit(12345678, "没有了", Today, 9)
+	data := store.Snapshot()
+	if data.WeekItems[0].FocusMinutes != 7 || data.ThreeDayItems[0].FocusMinutes != 3 || data.TodayItems[0].FocusMinutes != 0 {
+		t.Fatalf("data=%#v", data)
+	}
 }

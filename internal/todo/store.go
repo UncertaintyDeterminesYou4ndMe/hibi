@@ -236,13 +236,29 @@ func (s *Store) UpdateText(id uint64, raw string, tier Tier) (bool, error) {
 	return changed, err
 }
 
-func (s *Store) CreditFocusMinutes(text string, tier Tier, minutes int) error {
+// CreditFocusMinutes adds minutes to the task that was timed. It finds the
+// task by ID, in whatever tier it is now, as the user may have moved or
+// renamed it meanwhile. An external edit of the file gives tasks new IDs:
+// then it takes the first task with the same text, from tier first.
+func (s *Store) CreditFocusMinutes(id uint64, text string, tier Tier, minutes int) error {
 	if minutes <= 0 {
 		return nil
 	}
 	return s.mutate(func(data *Data) {
-		items := data.Items(tier)
-		*items = ApplyCredit(*items, text, minutes)
+		for _, t := range []Tier{Today, ThreeDay, Week} {
+			items := *data.Items(t)
+			if i := slices.IndexFunc(items, func(item Item) bool { return item.ID == id }); i >= 0 {
+				items[i].FocusMinutes += minutes
+				return
+			}
+		}
+		for _, t := range []Tier{tier, Today, ThreeDay, Week} {
+			items := data.Items(t)
+			if slices.ContainsFunc(*items, func(item Item) bool { return item.Text == text }) {
+				*items = ApplyCredit(*items, text, minutes)
+				return
+			}
+		}
 	})
 }
 

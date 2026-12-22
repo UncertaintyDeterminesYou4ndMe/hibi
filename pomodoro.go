@@ -34,7 +34,6 @@ type pomodoroSnapshot struct {
 	SelectedFocusMinutes int
 	SessionFocusMinutes  int
 	BoundTaskID          uint64
-	BoundTaskTier        todo.Tier
 	BoundTaskText        string
 	// SessionElapsedSeconds is the counted time of the focus session that
 	// runs or is paused, not yet in the focus log.
@@ -67,6 +66,7 @@ type timerHost interface {
 // settlement is what an ending (or a task switch) owes: minutes to the
 // bound task, and seconds to the day's focus total.
 type settlement struct {
+	id           uint64
 	text         string
 	tier         todo.Tier
 	minutes      int
@@ -194,8 +194,8 @@ func (p *Pomodoro) Snapshot() pomodoroSnapshot {
 		Phase: p.phase, RemainingSeconds: remaining,
 		SelectedFocusMinutes: p.selectedFocusMinutes,
 		SessionFocusMinutes:  p.sessionFocusMinutes,
-		BoundTaskID:          p.boundTaskID, BoundTaskTier: p.boundTaskTier,
-		BoundTaskText: p.boundTaskText, StreakSeconds: p.streak,
+		BoundTaskID:          p.boundTaskID,
+		BoundTaskText:        p.boundTaskText, StreakSeconds: p.streak,
 	}
 	if p.phase == phaseFocus || p.phase == phasePaused {
 		s.SessionElapsedSeconds = p.sessionFocusMinutes*60 - remaining
@@ -493,7 +493,7 @@ func (p *Pomodoro) settleLocked(natural bool, awaySeconds int) settlement {
 	elapsed := max(0, p.boundAtRemaining-remaining-awaySeconds)
 	// A natural completion credits the whole bound span: the full session
 	// when the task was bound from the start.
-	s.text, s.tier, s.ok = p.boundTaskText, p.boundTaskTier, true
+	s.id, s.text, s.tier, s.ok = p.boundTaskID, p.boundTaskText, p.boundTaskTier, true
 	s.minutes = todo.MinutesToCredit(elapsed, natural, p.boundAtRemaining/60)
 	return s
 }
@@ -503,7 +503,7 @@ func (p *Pomodoro) applySettlement(s settlement) {
 		p.host.RecordFocus(s.focusSeconds)
 	}
 	if s.ok && s.minutes > 0 && p.store != nil {
-		if err := p.store.CreditFocusMinutes(s.text, s.tier, s.minutes); err != nil {
+		if err := p.store.CreditFocusMinutes(s.id, s.text, s.tier, s.minutes); err != nil {
 			// Store mutations roll back on failure; keep the UI responsive and log
 			// the error rather than losing the process at a timer boundary.
 			fmt.Printf("hibi: settle focus: %v\n", err)
