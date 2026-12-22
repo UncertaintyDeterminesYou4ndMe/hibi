@@ -88,10 +88,11 @@ func TestTags(t *testing.T) {
 	}
 }
 
+// The file's order shows, whatever the quadrants, with the done tasks last.
 func TestSortedIsStableAndDoesNotMutate(t *testing.T) {
 	items := []Item{
-		{Text: "plain"}, {Text: "q3", Quadrant: Quadrant3},
 		{Text: "done", Done: true, Quadrant: Quadrant1},
+		{Text: "plain"}, {Text: "q3", Quadrant: Quadrant3},
 		{Text: "q1-a", Quadrant: Quadrant1}, {Text: "q1-b", Quadrant: Quadrant1},
 	}
 	got := Sorted(items)
@@ -99,8 +100,8 @@ func TestSortedIsStableAndDoesNotMutate(t *testing.T) {
 	for _, item := range got {
 		order = append(order, item.Text)
 	}
-	want := []string{"q1-a", "q1-b", "q3", "plain", "done"}
-	if !reflect.DeepEqual(order, want) || items[0].Text != "plain" {
+	want := []string{"plain", "q3", "q1-a", "q1-b", "done"}
+	if !reflect.DeepEqual(order, want) || items[0].Text != "done" {
 		t.Fatalf("order=%v input=%v", order, items)
 	}
 }

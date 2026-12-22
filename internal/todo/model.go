@@ -131,22 +131,47 @@ func (d *Data) Items(tier Tier) *[]Item {
 
 func TodayDate(now time.Time) string { return now.Format("2006-01-02") }
 
-// Sorted returns display order without changing serialized file order.
+// rank orders the quadrants: 1 to 4, then none.
+func (q Quadrant) rank() int {
+	if q >= Quadrant1 && q <= Quadrant4 {
+		return int(q) - 1
+	}
+	return 4
+}
+
+// Sorted returns the display order: the file's order, which dragging a task
+// changes, with the completed tasks last.
 func Sorted(items []Item) []Item {
 	out := slices.Clone(items)
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Done != out[j].Done {
-			return !out[i].Done
-		}
-		rank := func(q Quadrant) int {
-			if q >= Quadrant1 && q <= Quadrant4 {
-				return int(q) - 1
-			}
-			return 4
-		}
-		return rank(out[i].Quadrant) < rank(out[j].Quadrant)
-	})
+	sort.SliceStable(out, func(i, j int) bool { return !out[i].Done && out[j].Done })
 	return out
+}
+
+// insertByQuadrant puts item before the first open task of a lower priority,
+// or last. So a mark lifts a task as it is set, and the user can still drag
+// the task elsewhere after.
+func insertByQuadrant(items []Item, item Item) []Item {
+	i := slices.IndexFunc(items, func(other Item) bool {
+		return !other.Done && other.Quadrant.rank() > item.Quadrant.rank()
+	})
+	if i < 0 {
+		return append(items, item)
+	}
+	return slices.Insert(items, i, item)
+}
+
+// requadrant gives the task at i a quadrant. A new mark moves the task to
+// its place by priority; without a mark it stays where it is.
+func requadrant(items []Item, i int, quadrant Quadrant) []Item {
+	if items[i].Quadrant == quadrant {
+		return items
+	}
+	items[i].Quadrant = quadrant
+	if quadrant == QuadrantNone {
+		return items
+	}
+	item := items[i]
+	return insertByQuadrant(slices.Delete(items, i, i+1), item)
 }
 
 // Rollover carries unfinished tasks forward and prepends one archive block

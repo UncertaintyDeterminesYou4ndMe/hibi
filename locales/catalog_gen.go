@@ -904,11 +904,11 @@ func (msgs Messages) Help5() string {
 	return Catalog.Format(msgs.locale, "help5", nil)
 }
 
-// Help6 says "Double-click to edit, Enter saves, Esc discards; right-click for more"
+// Help6 says "Drag a task to reorder; double-click to edit, Enter saves, Esc discards; right-click for more"
 // in the language the app shows.
 func Help6() string { return In(i18n.Locale()).Help6() }
 
-// Help6 says "Double-click to edit, Enter saves, Esc discards; right-click for more"
+// Help6 says "Drag a task to reorder; double-click to edit, Enter saves, Esc discards; right-click for more"
 // in the language of msgs.
 func (msgs Messages) Help6() string {
 	return Catalog.Format(msgs.locale, "help6", nil)

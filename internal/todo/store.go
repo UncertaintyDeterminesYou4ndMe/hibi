@@ -96,7 +96,7 @@ func (s *Store) Add(raw string, tier Tier) error {
 	}
 	return s.mutate(func(data *Data) {
 		items := data.Items(tier)
-		*items = append(*items, item)
+		*items = insertByQuadrant(*items, item)
 	})
 }
 
@@ -154,7 +154,7 @@ func (s *Store) SetQuadrant(id uint64, quadrant Quadrant, tier Tier) error {
 		items := data.Items(tier)
 		for i := range *items {
 			if (*items)[i].ID == id {
-				(*items)[i].Quadrant = quadrant
+				*items = requadrant(*items, i, quadrant)
 				return
 			}
 		}
@@ -171,10 +171,40 @@ func (s *Store) Move(id uint64, from, to Tier) error {
 			if item.ID == id {
 				*source = slices.Delete(*source, i, i+1)
 				target := data.Items(to)
-				*target = append(*target, item)
+				*target = insertByQuadrant(*target, item)
 				return
 			}
 		}
+	})
+}
+
+// Place moves a task before the task with ID before, in tier to, or to the
+// end of the tier when before is 0: where the user dropped it.
+func (s *Store) Place(id uint64, from, to Tier, before uint64) error {
+	if id == before {
+		return nil
+	}
+	data := s.Snapshot()
+	has := func(tier Tier, id uint64) bool {
+		return slices.ContainsFunc(*data.Items(tier), func(item Item) bool { return item.ID == id })
+	}
+	if !has(from, id) || before != 0 && !has(to, before) {
+		return nil // an edit of the file while it was dragged took one away
+	}
+	return s.mutate(func(data *Data) {
+		source := data.Items(from)
+		i := slices.IndexFunc(*source, func(item Item) bool { return item.ID == id })
+		if i < 0 {
+			return
+		}
+		item := (*source)[i]
+		*source = slices.Delete(*source, i, i+1)
+		target := data.Items(to)
+		j := slices.IndexFunc(*target, func(item Item) bool { return item.ID == before })
+		if j < 0 {
+			j = len(*target)
+		}
+		*target = slices.Insert(*target, j, item)
 	})
 }
 
@@ -195,10 +225,10 @@ func (s *Store) UpdateText(id uint64, raw string, tier Tier) (bool, error) {
 			}
 			(*items)[i].Text = item.Text
 			(*items)[i].Tags = item.Tags
-			(*items)[i].Quadrant = item.Quadrant
 			if suffixes.HasFocusMinutes {
 				(*items)[i].FocusMinutes = suffixes.FocusMinutes
 			}
+			*items = requadrant(*items, i, item.Quadrant)
 			changed = true
 			return
 		}
@@ -216,8 +246,8 @@ func (s *Store) CreditFocusMinutes(text string, tier Tier, minutes int) error {
 	})
 }
 
-// FilteredItems returns a display-ready copy, sorted by completion and
-// priority. An empty tag disables filtering.
+// FilteredItems returns a display-ready copy, in the order of Sorted. An
+// empty tag disables filtering.
 func FilteredItems(data Data, tier Tier, tag string) []Item {
 	items := *data.Items(tier)
 	filtered := make([]Item, 0, len(items))

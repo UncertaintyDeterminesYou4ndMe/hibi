@@ -18,6 +18,8 @@ const (
 	// rowHeight is the height of a task row and of the quick-add field,
 	// which reads as the next row.
 	rowHeight = 34
+	// rowGap is the space between two rows of a section.
+	rowGap = 2
 	// control is the side of an icon button, and the height of the
 	// header's timer and tag controls.
 	control = 24

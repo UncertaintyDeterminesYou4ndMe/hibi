@@ -51,12 +51,14 @@ func (a *app) panelView(c *ui.Context) {
 			// The list takes the keyboard from the quick-add field's arrows
 			// (listKeys); out of Tab's way, and the selected row shows it.
 			list := ui.Column(c.Key("tasks")).Padding(inset).Gap(12).Focusable().TabStop(false).FocusRing(false).Bind(&a.listHandle)
+			a.dropSections = a.dropSections[:0]
 			list.Children(func() {
 				a.sectionsView(c, p, data, timer)
 				if a.showHelp {
 					a.helpView(c, p)
 				}
 			})
+			a.dropTasks(list, p)
 			a.listKeys(c, list, tasks)
 		})
 		rule(c, p)
@@ -247,7 +249,11 @@ func (a *app) timerControl(c *ui.Context, p palette, timer pomodoroSnapshot) {
 func (a *app) sectionsView(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot) {
 	if a.activeTag == "" {
 		if len(data.TodayItems) == 0 {
-			emptyState(c, p, locales.EmptyToday(), locales.EmptyTodayHint(keysFor(runtime.GOOS).enter))
+			empty := ui.Column(c.Key("empty-today"))
+			empty.Children(func() {
+				emptyState(c, p, locales.EmptyToday(), locales.EmptyTodayHint(keysFor(runtime.GOOS).enter))
+			})
+			a.noteDropSection(todo.Today, empty, empty)
 		} else {
 			a.sectionView(c, p, data, timer, todo.Today, "")
 		}
@@ -276,11 +282,14 @@ func (a *app) sectionsView(c *ui.Context, p palette, data todo.Data, timer pomod
 // sectionView is a tier's rows under its title, closer to them than to
 // the section above.
 func (a *app) sectionView(c *ui.Context, p palette, data todo.Data, timer pomodoroSnapshot, tier todo.Tier, title string) {
-	ui.Column(c).Gap(4).Children(func() {
+	section := ui.Column(c.Key(fmt.Sprintf("section-%d", tier))).Gap(4)
+	section.Children(func() {
 		if title != "" {
 			sectionHeading(c, p, title).Padding(4, inset, 0, inset)
 		}
-		ui.Column(c).Gap(2).Children(func() {
+		rows := ui.Column(c.Key("rows")).Gap(rowGap)
+		a.noteDropSection(tier, section, rows)
+		rows.Children(func() {
 			for _, item := range todo.FilteredItems(data, tier, a.activeTag) {
 				a.taskRow(c, p, item, tier, timer)
 			}
@@ -313,6 +322,17 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 		a.selScroll = false
 	}
 	row = taskCard(row, p, row.Hovered(), selected)
+	if !item.Done {
+		a.noteDropRow(row, item.ID)
+		if a.editingID != item.ID {
+			row.Drag(taskDrag{item.ID, tier})
+		}
+		if row.Dragging() {
+			// Dim in its place; the copy under the pointer is not, and has
+			// a ground of its own over the rows it passes.
+			row.Background(p.Surface).Opacity(0.3)
+		}
+	}
 	row.Children(func() {
 		mark := ui.Transparent
 		if !item.Done {
@@ -394,7 +414,7 @@ func (a *app) taskRow(c *ui.Context, p palette, item todo.Item, tier todo.Tier, 
 		// Delete, then the most used action at the row's end: start the
 		// task, or the mark of the task being timed, which stays.
 		ui.Row(c).Width(rowActionsWidth).Gap(2).AlignItems(ui.Center).Justify(ui.End).Children(func() {
-			active := row.Hovered() || selected
+			active := (row.Hovered() || selected) && !row.Dragging()
 			if active {
 				if iconButton(c, "trash", icons.trash, locales.DeleteTask(), p).Clicked() {
 					a.deleteTask(item.ID, tier)

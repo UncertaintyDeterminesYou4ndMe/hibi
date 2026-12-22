@@ -123,6 +123,9 @@ type app struct {
 	selTier     todo.Tier
 	selID       uint64
 	selScroll   bool
+	// dropSections is where the frame's rows are, for the task dragged over
+	// them (dropTasks).
+	dropSections []dropSection
 }
 
 func newApp(store *todo.Store) *app {

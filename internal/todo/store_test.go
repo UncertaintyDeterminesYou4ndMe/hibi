@@ -3,6 +3,7 @@ package todo
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -150,4 +151,110 @@ func TestFocusSettlement(t *testing.T) {
 	if got[0].FocusMinutes != 5 || got[1].FocusMinutes != 0 || items[0].FocusMinutes != 3 {
 		t.Fatalf("credit=%v input=%v", got, items)
 	}
+}
+
+func newOrderStore(t *testing.T, texts ...string) (*Store, func(Tier) []string, func(string) uint64) {
+	t.Helper()
+	store, err := OpenStore(filepath.Join(t.TempDir(), "todos.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range texts {
+		if err := store.Add(text, Today); err != nil {
+			t.Fatal(err)
+		}
+	}
+	order := func(tier Tier) []string {
+		out := []string{}
+		data := store.Snapshot()
+		for _, item := range *data.Items(tier) {
+			out = append(out, item.Text)
+		}
+		return out
+	}
+	id := func(text string) uint64 {
+		data := store.Snapshot()
+		for _, tier := range []Tier{Today, ThreeDay, Week} {
+			for _, item := range *data.Items(tier) {
+				if item.Text == text {
+					return item.ID
+				}
+			}
+		}
+		t.Fatalf("no task %q", text)
+		return 0
+	}
+	return store, order, id
+}
+
+// Place puts a task where it was dropped, and the file keeps the order.
+func TestPlace(t *testing.T) {
+	store, order, id := newOrderStore(t, "一", "二", "三")
+	check := func(tier Tier, want ...string) {
+		t.Helper()
+		if got := order(tier); !slices.Equal(got, want) {
+			t.Fatalf("order=%v, want %v", got, want)
+		}
+	}
+	place := func(text string, from, to Tier, before uint64) {
+		t.Helper()
+		if err := store.Place(id(text), from, to, before); err != nil {
+			t.Fatal(err)
+		}
+	}
+	place("三", Today, Today, id("一"))
+	check(Today, "三", "一", "二")
+	place("三", Today, Today, id("二"))
+	check(Today, "一", "三", "二")
+	place("一", Today, Today, 0)
+	check(Today, "三", "二", "一")
+	place("二", Today, Week, 0)
+	place("一", Today, Week, id("二"))
+	check(Today, "三")
+	check(Week, "一", "二")
+	place("一", Week, Week, id("一"))
+	place("一", Week, Week, 12345678) // went away meanwhile
+	if err := store.Place(12345678, Today, Week, 0); err != nil {
+		t.Fatal(err)
+	}
+	check(Week, "一", "二")
+	reread, err := OpenStore(store.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reread.Snapshot().WeekItems; got[0].Text != "一" || got[1].Text != "二" {
+		t.Fatalf("file order=%v", got)
+	}
+}
+
+// A mark lifts a task as it is set, over the lower priorities; the user's
+// order stands otherwise.
+func TestQuadrantPlacesTask(t *testing.T) {
+	store, order, id := newOrderStore(t, "甲", "乙", "丙 !2", "丁 !1")
+	check := func(want ...string) {
+		t.Helper()
+		if got := order(Today); !slices.Equal(got, want) {
+			t.Fatalf("order=%v, want %v", got, want)
+		}
+	}
+	check("丁", "丙", "甲", "乙")
+	if err := store.Place(id("丁"), Today, Today, 0); err != nil {
+		t.Fatal(err)
+	}
+	check("丙", "甲", "乙", "丁") // dragged below, it stays there
+	if err := store.SetQuadrant(id("丁"), Quadrant1, Today); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.UpdateText(id("丁"), "丁 改 !1", Today); err != nil {
+		t.Fatal(err)
+	}
+	check("丙", "甲", "乙", "丁 改") // the same mark moves nothing
+	if err := store.SetQuadrant(id("乙"), Quadrant1, Today); err != nil {
+		t.Fatal(err)
+	}
+	check("乙", "丙", "甲", "丁 改")
+	if err := store.SetQuadrant(id("乙"), QuadrantNone, Today); err != nil {
+		t.Fatal(err)
+	}
+	check("乙", "丙", "甲", "丁 改")
 }

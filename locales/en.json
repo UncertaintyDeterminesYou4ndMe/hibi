@@ -279,7 +279,7 @@
     }
   },
   "help5": "Text #tag !1~!4; a ⏱40m mark records time",
-  "help6": "Double-click to edit, Enter saves, Esc discards; right-click for more",
+  "help6": "Drag a task to reorder; double-click to edit, Enter saves, Esc discards; right-click for more",
   "help7": "Click a tag to filter; tasks added while filtering get that tag",
   "help8": "Auto-start, ending the session when you leave and the sitting reminder can all be changed in the settings",
   "help9": "Hover a task and click play to time it",
