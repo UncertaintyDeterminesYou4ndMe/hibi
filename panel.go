@@ -51,7 +51,7 @@ func (a *app) panelView(c *ui.Context) {
 		sessions := a.claudeNow(now)
 		a.claudeLine(c, p, sessions)
 		ui.Scroll(c).Grow(1).MinHeight(0).MaxHeight(420).Children(func() {
-			if a.showClaude && len(sessions.waiting)+sessions.leftOpen > 0 {
+			if a.showClaude && sessions.lists() {
 				ui.Column(c).Padding(inset).Children(func() { a.claudeList(c, p, sessions, now) })
 				rule(c, p)
 			}

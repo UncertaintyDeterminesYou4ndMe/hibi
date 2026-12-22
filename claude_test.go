@@ -64,6 +64,9 @@ func TestPanelClaudeSessions(t *testing.T) {
 	if err := tt.Click(summary); err != nil {
 		t.Fatal(err)
 	}
+	tt.Advance(60 * time.Millisecond)
+	savePNG(t, tt, "HIBI_CLAUDE_TURN_PNG") // the arrow on its way down
+	tt.Advance(time.Second)
 	if !tt.HasText(asking.Title) || !tt.HasText(asking.Last) || !tt.HasText(stopped.Title) || !tt.HasText("另有 1 个开着，超过一天没动") {
 		t.Fatalf("texts=%q", tt.Texts())
 	}
@@ -85,4 +88,16 @@ func TestPanelClaudeSessions(t *testing.T) {
 	if !tt.HasText(asking.Title) {
 		t.Fatalf("a hidden session stays hidden: %q", tt.Texts())
 	}
+
+	// Sessions that only run have no list: the line opens nothing.
+	a.showClaude = false
+	set(running)
+	r, ok := tt.Find("1 个在跑")
+	if !ok {
+		t.Fatalf("texts=%q", tt.Texts())
+	}
+	if tt.ClickAt(r.X+4, r.Y+4); a.showClaude {
+		t.Fatal("the line opens an empty list")
+	}
+	savePNG(t, tt, "HIBI_CLAUDE_RUN_PNG")
 }

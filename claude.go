@@ -97,32 +97,51 @@ func (v claudeView) summary() string {
 	return strings.Join(parts, " · ")
 }
 
-// claudeLine is the summary, which opens and closes the list.
+// lists reports whether the list under the line has anything to show: with
+// sessions that only run, it has not.
+func (v claudeView) lists() bool { return len(v.waiting)+v.leftOpen > 0 }
+
+// claudeLine is the summary. With a list to show it is a disclosure, as
+// macOS draws them: the arrow before the name points at it while closed, and
+// turns to point down at the list as it opens. Without one it is only text.
 func (a *app) claudeLine(c *ui.Context, p palette, v claudeView) {
 	summary := v.summary()
 	if summary == "" {
 		return
 	}
-	line := ui.ButtonBase(c.Key("claude")).Label(locales.ClaudeSessions()).FillWidth().Height(rowHeight).Padding(0, edge)
-	if line.Hovered() {
-		line.Background(p.Hover)
+	// The arrow is on the check circles' column, the name on the tasks' text.
+	var line ui.Element
+	arrow := p.Faint
+	if v.lists() {
+		line = ui.ButtonBase(c.Key("claude")).Label(locales.ClaudeSessions()).Expanded(a.showClaude)
+		if line.Hovered() {
+			arrow = p.Ink
+			line.Background(p.Hover)
+		}
+	} else {
+		line = ui.Row(c.Key("claude-text")).AlignItems(ui.Center)
 	}
+	line.FillWidth().Height(rowHeight).Padding(0, edge, 0, iconAxis-control/2)
 	line.Children(func() {
-		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "Claude Code").FontSize(textSmall).FontWeight(600).TextColor(p.Muted)
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+			box := ui.Box(c.Key("arrow")).Size(control, control).Center()
+			if v.lists() {
+				turn := float32(0)
+				if a.showClaude {
+					turn = 90
+				}
+				box.Rotate(box.Animate("turn", turn, 180*time.Millisecond))
+				box.Children(func() { glyph(c, "chevron.right", icons.chevronRight, 10, arrow) })
+			}
+			ui.Text(c, "Claude Code").FontSize(textSmall).FontWeight(600).TextColor(p.Muted).Padding(0, 8, 0, 4)
 			color := p.Muted
 			if v.asking > 0 {
 				color = p.Ink
 			}
 			ui.Text(c, summary).Grow(1).FontSize(textSmall).TextColor(color).MaxLines(1).Ellipsis("…")
-			name, icon := "chevron.down", icons.chevron
-			if a.showClaude {
-				name, icon = "chevron.up", icons.chevronUp
-			}
-			glyph(c, name, icon, 10, p.Muted)
 		})
 	})
-	if line.Clicked() {
+	if v.lists() && line.Clicked() {
 		a.showClaude = !a.showClaude
 	}
 	rule(c, p)
