@@ -5,6 +5,7 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/internal/todo"
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/locales"
@@ -37,22 +38,23 @@ func TestPanelDragReordersTasks(t *testing.T) {
 	carry := func(text, over string, dy float32) (x, y float32) {
 		t.Helper()
 		x, y = at(text)
-		tt.Press(x, y)
-		tt.Move(x, y+6)
+		tt.Press(ui.Point{X: x, Y: y}, 0)
+		tt.MoveTo(ui.Point{X: x, Y: y + 6})
 		_, y = at(over)
 		y += dy
-		tt.Move(x, y)
+		tt.MoveTo(ui.Point{X: x, Y: y})
 		return x, y
 	}
 	drag := func(text, over string, dy float32) {
 		t.Helper()
-		tt.Release(carry(text, over, dy))
-		tt.Frame()
+		x, y := carry(text, over, dy)
+		tt.Release(ui.Point{X: x, Y: y})
+		tt.Advance(time.Second) // the rows glide to their places
 	}
 	check := func(want ...string) {
 		t.Helper()
 		var got []string
-		for _, task := range a.visibleTasks(a.store.Snapshot()) {
+		for _, task := range a.visibleTasks() {
 			got = append(got, task.item.Text)
 		}
 		if !slices.Equal(got, want) {
@@ -91,15 +93,15 @@ func TestPanelDragReordersTasks(t *testing.T) {
 		}
 	}
 	tt.Key(0, ui.KeyEscape) // gives the drag up, and closes nothing
-	tt.Release(x, y)
+	tt.Release(ui.Point{X: x, Y: y})
 	check("乙", "甲", "完成的", "丙", "本周的")
 
 	// A click still selects.
 	if err := tt.Click("乙"); err != nil {
 		t.Fatal(err)
 	}
-	if want := a.visibleTasks(a.store.Snapshot())[0].item.ID; a.selID != want {
-		t.Fatalf("a click selected %d, want %d", a.selID, want)
+	if want := a.visibleTasks()[0].item.ID; a.view.selected.Peek() != want {
+		t.Fatalf("a click selected %d, want %d", a.view.selected.Peek(), want)
 	}
 }
 
@@ -115,10 +117,10 @@ func TestPanelDragIntoEmptyToday(t *testing.T) {
 	if !ok {
 		t.Fatalf("no empty state: %q", tt.Texts())
 	}
-	tt.Press(from.X+4, from.Y+4)
-	tt.Move(from.X+4, from.Y-4)
-	tt.Move(from.X+4, to.Y+4)
-	tt.Release(from.X+4, to.Y+4)
+	tt.Press(ui.Point{X: from.X + 4, Y: from.Y + 4}, 0)
+	tt.MoveTo(ui.Point{X: from.X + 4, Y: from.Y - 4})
+	tt.MoveTo(ui.Point{X: from.X + 4, Y: to.Y + 4})
+	tt.Release(ui.Point{X: from.X + 4, Y: to.Y + 4})
 	tt.Frame()
 	if data := a.store.Snapshot(); len(data.TodayItems) != 1 || len(data.WeekItems) != 0 {
 		t.Fatalf("data=%#v", data)
@@ -146,10 +148,10 @@ func TestPanelDragKeepsTimer(t *testing.T) {
 	}
 	to, _ := tt.Find("本周的")
 	x := from.X + 4
-	tt.Press(x, from.Y+4)
-	tt.Move(x, from.Y+12)
-	tt.Move(x, to.Y)
-	tt.Release(x, to.Y)
+	tt.Press(ui.Point{X: x, Y: from.Y + 4}, 0)
+	tt.MoveTo(ui.Point{X: x, Y: from.Y + 12})
+	tt.MoveTo(ui.Point{X: x, Y: to.Y})
+	tt.Release(ui.Point{X: x, Y: to.Y})
 	tt.Frame()
 	week := a.store.Snapshot().WeekItems
 	if len(week) != 2 || week[0].Text != "计时的" {

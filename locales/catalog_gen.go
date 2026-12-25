@@ -36,7 +36,9 @@ func In(locale string) Messages { return Messages{locale} }
 
 // TrayTooltip says "Hibi — click to open your todos"
 // in the language the app shows.
-func TrayTooltip() string { return In(i18n.Locale()).TrayTooltip() }
+func TrayTooltip() string {
+	return Catalog.Say("trayTooltip", nil)
+}
 
 // TrayTooltip says "Hibi — click to open your todos"
 // in the language of msgs.
@@ -46,7 +48,9 @@ func (msgs Messages) TrayTooltip() string {
 
 // MenuOpenHibi says "Open Hibi"
 // in the language the app shows.
-func MenuOpenHibi() string { return In(i18n.Locale()).MenuOpenHibi() }
+func MenuOpenHibi() string {
+	return Catalog.Say("menuOpenHibi", nil)
+}
 
 // MenuOpenHibi says "Open Hibi"
 // in the language of msgs.
@@ -56,7 +60,9 @@ func (msgs Messages) MenuOpenHibi() string {
 
 // MenuOpenTodos says "Open todos.md"
 // in the language the app shows.
-func MenuOpenTodos() string { return In(i18n.Locale()).MenuOpenTodos() }
+func MenuOpenTodos() string {
+	return Catalog.Say("menuOpenTodos", nil)
+}
 
 // MenuOpenTodos says "Open todos.md"
 // in the language of msgs.
@@ -66,7 +72,9 @@ func (msgs Messages) MenuOpenTodos() string {
 
 // TrayPaused says "Paused"
 // in the language the app shows.
-func TrayPaused() string { return In(i18n.Locale()).TrayPaused() }
+func TrayPaused() string {
+	return Catalog.Say("trayPaused", nil)
+}
 
 // TrayPaused says "Paused"
 // in the language of msgs.
@@ -76,7 +84,9 @@ func (msgs Messages) TrayPaused() string {
 
 // TrayBreak says "Break"
 // in the language the app shows.
-func TrayBreak() string { return In(i18n.Locale()).TrayBreak() }
+func TrayBreak() string {
+	return Catalog.Say("trayBreak", nil)
+}
 
 // TrayBreak says "Break"
 // in the language of msgs.
@@ -86,7 +96,9 @@ func (msgs Messages) TrayBreak() string {
 
 // BreakDue says "Break time"
 // in the language the app shows.
-func BreakDue() string { return In(i18n.Locale()).BreakDue() }
+func BreakDue() string {
+	return Catalog.Say("breakDue", nil)
+}
 
 // BreakDue says "Break time"
 // in the language of msgs.
@@ -96,7 +108,9 @@ func (msgs Messages) BreakDue() string {
 
 // TrayOpenToday says "{count, plural, one {# todo left today} other {# todos left today}}"
 // in the language the app shows.
-func TrayOpenToday(count int) string { return In(i18n.Locale()).TrayOpenToday(count) }
+func TrayOpenToday(count int) string {
+	return Catalog.Say("trayOpenToday", map[string]any{"count": count})
+}
 
 // TrayOpenToday says "{count, plural, one {# todo left today} other {# todos left today}}"
 // in the language of msgs.
@@ -106,7 +120,9 @@ func (msgs Messages) TrayOpenToday(count int) string {
 
 // TrayTooltipStatus says "Hibi — {status}"
 // in the language the app shows.
-func TrayTooltipStatus(status string) string { return In(i18n.Locale()).TrayTooltipStatus(status) }
+func TrayTooltipStatus(status string) string {
+	return Catalog.Say("trayTooltipStatus", map[string]any{"status": status})
+}
 
 // TrayTooltipStatus says "Hibi — {status}"
 // in the language of msgs.
@@ -117,7 +133,7 @@ func (msgs Messages) TrayTooltipStatus(status string) string {
 // StatusHotkeyUnavailable says "Shortcut {hotkey} is unavailable: {error}"
 // in the language the app shows.
 func StatusHotkeyUnavailable(hotkey string, error string) string {
-	return In(i18n.Locale()).StatusHotkeyUnavailable(hotkey, error)
+	return Catalog.Say("statusHotkeyUnavailable", map[string]any{"hotkey": hotkey, "error": error})
 }
 
 // StatusHotkeyUnavailable says "Shortcut {hotkey} is unavailable: {error}"
@@ -129,7 +145,7 @@ func (msgs Messages) StatusHotkeyUnavailable(hotkey string, error string) string
 // StatusSettingsNotSaved says "Settings were not saved: {error}"
 // in the language the app shows.
 func StatusSettingsNotSaved(error string) string {
-	return In(i18n.Locale()).StatusSettingsNotSaved(error)
+	return Catalog.Say("statusSettingsNotSaved", map[string]any{"error": error})
 }
 
 // StatusSettingsNotSaved says "Settings were not saved: {error}"
@@ -141,7 +157,7 @@ func (msgs Messages) StatusSettingsNotSaved(error string) string {
 // StatusWatchUnavailable says "File watching is unavailable: {error}"
 // in the language the app shows.
 func StatusWatchUnavailable(error string) string {
-	return In(i18n.Locale()).StatusWatchUnavailable(error)
+	return Catalog.Say("statusWatchUnavailable", map[string]any{"error": error})
 }
 
 // StatusWatchUnavailable says "File watching is unavailable: {error}"
@@ -152,7 +168,9 @@ func (msgs Messages) StatusWatchUnavailable(error string) string {
 
 // StatusReadFailed says "Could not read todos.md: {error}"
 // in the language the app shows.
-func StatusReadFailed(error string) string { return In(i18n.Locale()).StatusReadFailed(error) }
+func StatusReadFailed(error string) string {
+	return Catalog.Say("statusReadFailed", map[string]any{"error": error})
+}
 
 // StatusReadFailed says "Could not read todos.md: {error}"
 // in the language of msgs.
@@ -162,7 +180,9 @@ func (msgs Messages) StatusReadFailed(error string) string {
 
 // StatusOpenFailed says "Could not open the file: {error}"
 // in the language the app shows.
-func StatusOpenFailed(error string) string { return In(i18n.Locale()).StatusOpenFailed(error) }
+func StatusOpenFailed(error string) string {
+	return Catalog.Say("statusOpenFailed", map[string]any{"error": error})
+}
 
 // StatusOpenFailed says "Could not open the file: {error}"
 // in the language of msgs.
@@ -172,7 +192,9 @@ func (msgs Messages) StatusOpenFailed(error string) string {
 
 // StatusLoginFailed says "Could not change opening at login: {error}"
 // in the language the app shows.
-func StatusLoginFailed(error string) string { return In(i18n.Locale()).StatusLoginFailed(error) }
+func StatusLoginFailed(error string) string {
+	return Catalog.Say("statusLoginFailed", map[string]any{"error": error})
+}
 
 // StatusLoginFailed says "Could not change opening at login: {error}"
 // in the language of msgs.
@@ -182,7 +204,9 @@ func (msgs Messages) StatusLoginFailed(error string) string {
 
 // StatusDeskApiShortToken says "The desk device API did not start: the token needs at least 16 characters"
 // in the language the app shows.
-func StatusDeskApiShortToken() string { return In(i18n.Locale()).StatusDeskApiShortToken() }
+func StatusDeskApiShortToken() string {
+	return Catalog.Say("statusDeskApiShortToken", nil)
+}
 
 // StatusDeskApiShortToken says "The desk device API did not start: the token needs at least 16 characters"
 // in the language of msgs.
@@ -192,7 +216,9 @@ func (msgs Messages) StatusDeskApiShortToken() string {
 
 // StatusDeskApiFailed says "The desk device API did not start: {error}"
 // in the language the app shows.
-func StatusDeskApiFailed(error string) string { return In(i18n.Locale()).StatusDeskApiFailed(error) }
+func StatusDeskApiFailed(error string) string {
+	return Catalog.Say("statusDeskApiFailed", map[string]any{"error": error})
+}
 
 // StatusDeskApiFailed says "The desk device API did not start: {error}"
 // in the language of msgs.
@@ -202,7 +228,9 @@ func (msgs Messages) StatusDeskApiFailed(error string) string {
 
 // StatusEmptyTextKept says "The task text cannot be empty; the old text is kept"
 // in the language the app shows.
-func StatusEmptyTextKept() string { return In(i18n.Locale()).StatusEmptyTextKept() }
+func StatusEmptyTextKept() string {
+	return Catalog.Say("statusEmptyTextKept", nil)
+}
 
 // StatusEmptyTextKept says "The task text cannot be empty; the old text is kept"
 // in the language of msgs.
@@ -212,7 +240,9 @@ func (msgs Messages) StatusEmptyTextKept() string {
 
 // ErrEmptyText says "The task text cannot be empty"
 // in the language the app shows.
-func ErrEmptyText() string { return In(i18n.Locale()).ErrEmptyText() }
+func ErrEmptyText() string {
+	return Catalog.Say("errEmptyText", nil)
+}
 
 // ErrEmptyText says "The task text cannot be empty"
 // in the language of msgs.
@@ -222,7 +252,9 @@ func (msgs Messages) ErrEmptyText() string {
 
 // SitNotifyTitle says "{minutes, plural, one {Sitting for # minute} other {Sitting for # minutes}}"
 // in the language the app shows.
-func SitNotifyTitle(minutes int) string { return In(i18n.Locale()).SitNotifyTitle(minutes) }
+func SitNotifyTitle(minutes int) string {
+	return Catalog.Say("sitNotifyTitle", map[string]any{"minutes": minutes})
+}
 
 // SitNotifyTitle says "{minutes, plural, one {Sitting for # minute} other {Sitting for # minutes}}"
 // in the language of msgs.
@@ -232,7 +264,9 @@ func (msgs Messages) SitNotifyTitle(minutes int) string {
 
 // SitNotifyBody says "Get up and walk for 3 minutes."
 // in the language the app shows.
-func SitNotifyBody() string { return In(i18n.Locale()).SitNotifyBody() }
+func SitNotifyBody() string {
+	return Catalog.Say("sitNotifyBody", nil)
+}
 
 // SitNotifyBody says "Get up and walk for 3 minutes."
 // in the language of msgs.
@@ -242,7 +276,9 @@ func (msgs Messages) SitNotifyBody() string {
 
 // SitNotifyBodyFocus says "Get up and walk for 3 minutes. This focus session keeps counting."
 // in the language the app shows.
-func SitNotifyBodyFocus() string { return In(i18n.Locale()).SitNotifyBodyFocus() }
+func SitNotifyBodyFocus() string {
+	return Catalog.Say("sitNotifyBodyFocus", nil)
+}
 
 // SitNotifyBodyFocus says "Get up and walk for 3 minutes. This focus session keeps counting."
 // in the language of msgs.
@@ -252,7 +288,9 @@ func (msgs Messages) SitNotifyBodyFocus() string {
 
 // BreakEndTitle says "Break over"
 // in the language the app shows.
-func BreakEndTitle() string { return In(i18n.Locale()).BreakEndTitle() }
+func BreakEndTitle() string {
+	return Catalog.Say("breakEndTitle", nil)
+}
 
 // BreakEndTitle says "Break over"
 // in the language of msgs.
@@ -262,7 +300,9 @@ func (msgs Messages) BreakEndTitle() string {
 
 // BreakEndBody says "You can start the next focus session"
 // in the language the app shows.
-func BreakEndBody() string { return In(i18n.Locale()).BreakEndBody() }
+func BreakEndBody() string {
+	return Catalog.Say("breakEndBody", nil)
+}
 
 // BreakEndBody says "You can start the next focus session"
 // in the language of msgs.
@@ -272,7 +312,9 @@ func (msgs Messages) BreakEndBody() string {
 
 // BreakEndBodyAuto says "The next focus session starts by itself when you are at the computer"
 // in the language the app shows.
-func BreakEndBodyAuto() string { return In(i18n.Locale()).BreakEndBodyAuto() }
+func BreakEndBodyAuto() string {
+	return Catalog.Say("breakEndBodyAuto", nil)
+}
 
 // BreakEndBodyAuto says "The next focus session starts by itself when you are at the computer"
 // in the language of msgs.
@@ -282,7 +324,9 @@ func (msgs Messages) BreakEndBodyAuto() string {
 
 // MoodTired says "A bit tired"
 // in the language the app shows.
-func MoodTired() string { return In(i18n.Locale()).MoodTired() }
+func MoodTired() string {
+	return Catalog.Say("moodTired", nil)
+}
 
 // MoodTired says "A bit tired"
 // in the language of msgs.
@@ -292,7 +336,9 @@ func (msgs Messages) MoodTired() string {
 
 // MoodWeary says "Very tired"
 // in the language the app shows.
-func MoodWeary() string { return In(i18n.Locale()).MoodWeary() }
+func MoodWeary() string {
+	return Catalog.Say("moodWeary", nil)
+}
 
 // MoodWeary says "Very tired"
 // in the language of msgs.
@@ -302,7 +348,9 @@ func (msgs Messages) MoodWeary() string {
 
 // MoodExhausted says "Worn out"
 // in the language the app shows.
-func MoodExhausted() string { return In(i18n.Locale()).MoodExhausted() }
+func MoodExhausted() string {
+	return Catalog.Say("moodExhausted", nil)
+}
 
 // MoodExhausted says "Worn out"
 // in the language of msgs.
@@ -312,7 +360,9 @@ func (msgs Messages) MoodExhausted() string {
 
 // MoodAsleep says "On a break"
 // in the language the app shows.
-func MoodAsleep() string { return In(i18n.Locale()).MoodAsleep() }
+func MoodAsleep() string {
+	return Catalog.Say("moodAsleep", nil)
+}
 
 // MoodAsleep says "On a break"
 // in the language of msgs.
@@ -322,7 +372,9 @@ func (msgs Messages) MoodAsleep() string {
 
 // MoodWhyDay says "{hours, plural, one {# hour of focus today} other {# hours of focus today}}"
 // in the language the app shows.
-func MoodWhyDay(hours int) string { return In(i18n.Locale()).MoodWhyDay(hours) }
+func MoodWhyDay(hours int) string {
+	return Catalog.Say("moodWhyDay", map[string]any{"hours": hours})
+}
 
 // MoodWhyDay says "{hours, plural, one {# hour of focus today} other {# hours of focus today}}"
 // in the language of msgs.
@@ -332,7 +384,9 @@ func (msgs Messages) MoodWhyDay(hours int) string {
 
 // MoodWhySat says "{minutes, plural, one {sitting for # minute} other {sitting for # minutes}}"
 // in the language the app shows.
-func MoodWhySat(minutes int) string { return In(i18n.Locale()).MoodWhySat(minutes) }
+func MoodWhySat(minutes int) string {
+	return Catalog.Say("moodWhySat", map[string]any{"minutes": minutes})
+}
 
 // MoodWhySat says "{minutes, plural, one {sitting for # minute} other {sitting for # minutes}}"
 // in the language of msgs.
@@ -343,7 +397,7 @@ func (msgs Messages) MoodWhySat(minutes int) string {
 // MoodWhyBoth says "{first}, {second}"
 // in the language the app shows.
 func MoodWhyBoth(first string, second string) string {
-	return In(i18n.Locale()).MoodWhyBoth(first, second)
+	return Catalog.Say("moodWhyBoth", map[string]any{"first": first, "second": second})
 }
 
 // MoodWhyBoth says "{first}, {second}"
@@ -354,7 +408,9 @@ func (msgs Messages) MoodWhyBoth(first string, second string) string {
 
 // MoodTooltip says "{mood}: {why}"
 // in the language the app shows.
-func MoodTooltip(mood string, why string) string { return In(i18n.Locale()).MoodTooltip(mood, why) }
+func MoodTooltip(mood string, why string) string {
+	return Catalog.Say("moodTooltip", map[string]any{"mood": mood, "why": why})
+}
 
 // MoodTooltip says "{mood}: {why}"
 // in the language of msgs.
@@ -364,7 +420,9 @@ func (msgs Messages) MoodTooltip(mood string, why string) string {
 
 // TierToday says "Today"
 // in the language the app shows.
-func TierToday() string { return In(i18n.Locale()).TierToday() }
+func TierToday() string {
+	return Catalog.Say("tierToday", nil)
+}
 
 // TierToday says "Today"
 // in the language of msgs.
@@ -374,7 +432,9 @@ func (msgs Messages) TierToday() string {
 
 // TierThreeDay says "3-Day"
 // in the language the app shows.
-func TierThreeDay() string { return In(i18n.Locale()).TierThreeDay() }
+func TierThreeDay() string {
+	return Catalog.Say("tierThreeDay", nil)
+}
 
 // TierThreeDay says "3-Day"
 // in the language of msgs.
@@ -384,7 +444,9 @@ func (msgs Messages) TierThreeDay() string {
 
 // TierWeek says "Week"
 // in the language the app shows.
-func TierWeek() string { return In(i18n.Locale()).TierWeek() }
+func TierWeek() string {
+	return Catalog.Say("tierWeek", nil)
+}
 
 // TierWeek says "Week"
 // in the language of msgs.
@@ -394,7 +456,9 @@ func (msgs Messages) TierWeek() string {
 
 // FocusTotal says "Focus"
 // in the language the app shows.
-func FocusTotal() string { return In(i18n.Locale()).FocusTotal() }
+func FocusTotal() string {
+	return Catalog.Say("focusTotal", nil)
+}
 
 // FocusTotal says "Focus"
 // in the language of msgs.
@@ -404,7 +468,9 @@ func (msgs Messages) FocusTotal() string {
 
 // FocusTotalTip says "Today's total focus time, sessions without a task included"
 // in the language the app shows.
-func FocusTotalTip() string { return In(i18n.Locale()).FocusTotalTip() }
+func FocusTotalTip() string {
+	return Catalog.Say("focusTotalTip", nil)
+}
 
 // FocusTotalTip says "Today's total focus time, sessions without a task included"
 // in the language of msgs.
@@ -414,7 +480,9 @@ func (msgs Messages) FocusTotalTip() string {
 
 // ClearTagFilter says "Clear tag filter #{tag}"
 // in the language the app shows.
-func ClearTagFilter(tag string) string { return In(i18n.Locale()).ClearTagFilter(tag) }
+func ClearTagFilter(tag string) string {
+	return Catalog.Say("clearTagFilter", map[string]any{"tag": tag})
+}
 
 // ClearTagFilter says "Clear tag filter #{tag}"
 // in the language of msgs.
@@ -424,7 +492,9 @@ func (msgs Messages) ClearTagFilter(tag string) string {
 
 // StartFocus says "Start focus"
 // in the language the app shows.
-func StartFocus() string { return In(i18n.Locale()).StartFocus() }
+func StartFocus() string {
+	return Catalog.Say("startFocus", nil)
+}
 
 // StartFocus says "Start focus"
 // in the language of msgs.
@@ -434,7 +504,9 @@ func (msgs Messages) StartFocus() string {
 
 // ChooseFocusLength says "Choose the focus length"
 // in the language the app shows.
-func ChooseFocusLength() string { return In(i18n.Locale()).ChooseFocusLength() }
+func ChooseFocusLength() string {
+	return Catalog.Say("chooseFocusLength", nil)
+}
 
 // ChooseFocusLength says "Choose the focus length"
 // in the language of msgs.
@@ -444,7 +516,9 @@ func (msgs Messages) ChooseFocusLength() string {
 
 // Minutes says "{minutes, plural, one {# minute} other {# minutes}}"
 // in the language the app shows.
-func Minutes(minutes int) string { return In(i18n.Locale()).Minutes(minutes) }
+func Minutes(minutes int) string {
+	return Catalog.Say("minutes", map[string]any{"minutes": minutes})
+}
 
 // Minutes says "{minutes, plural, one {# minute} other {# minutes}}"
 // in the language of msgs.
@@ -454,7 +528,9 @@ func (msgs Messages) Minutes(minutes int) string {
 
 // Pause says "Pause"
 // in the language the app shows.
-func Pause() string { return In(i18n.Locale()).Pause() }
+func Pause() string {
+	return Catalog.Say("pause", nil)
+}
 
 // Pause says "Pause"
 // in the language of msgs.
@@ -464,7 +540,9 @@ func (msgs Messages) Pause() string {
 
 // Resume says "Resume"
 // in the language the app shows.
-func Resume() string { return In(i18n.Locale()).Resume() }
+func Resume() string {
+	return Catalog.Say("resume", nil)
+}
 
 // Resume says "Resume"
 // in the language of msgs.
@@ -474,7 +552,9 @@ func (msgs Messages) Resume() string {
 
 // StopAndRecord says "Stop and record"
 // in the language the app shows.
-func StopAndRecord() string { return In(i18n.Locale()).StopAndRecord() }
+func StopAndRecord() string {
+	return Catalog.Say("stopAndRecord", nil)
+}
 
 // StopAndRecord says "Stop and record"
 // in the language of msgs.
@@ -484,7 +564,9 @@ func (msgs Messages) StopAndRecord() string {
 
 // Start says "Start"
 // in the language the app shows.
-func Start() string { return In(i18n.Locale()).Start() }
+func Start() string {
+	return Catalog.Say("start", nil)
+}
 
 // Start says "Start"
 // in the language of msgs.
@@ -494,7 +576,9 @@ func (msgs Messages) Start() string {
 
 // StartBreak says "Start break"
 // in the language the app shows.
-func StartBreak() string { return In(i18n.Locale()).StartBreak() }
+func StartBreak() string {
+	return Catalog.Say("startBreak", nil)
+}
 
 // StartBreak says "Start break"
 // in the language of msgs.
@@ -504,7 +588,9 @@ func (msgs Messages) StartBreak() string {
 
 // Skip says "Skip"
 // in the language the app shows.
-func Skip() string { return In(i18n.Locale()).Skip() }
+func Skip() string {
+	return Catalog.Say("skip", nil)
+}
 
 // Skip says "Skip"
 // in the language of msgs.
@@ -514,7 +600,9 @@ func (msgs Messages) Skip() string {
 
 // SkipBreak says "Skip break"
 // in the language the app shows.
-func SkipBreak() string { return In(i18n.Locale()).SkipBreak() }
+func SkipBreak() string {
+	return Catalog.Say("skipBreak", nil)
+}
 
 // SkipBreak says "Skip break"
 // in the language of msgs.
@@ -524,7 +612,9 @@ func (msgs Messages) SkipBreak() string {
 
 // EmptyToday says "No todos today"
 // in the language the app shows.
-func EmptyToday() string { return In(i18n.Locale()).EmptyToday() }
+func EmptyToday() string {
+	return Catalog.Say("emptyToday", nil)
+}
 
 // EmptyToday says "No todos today"
 // in the language of msgs.
@@ -534,7 +624,9 @@ func (msgs Messages) EmptyToday() string {
 
 // EmptyFilter says "No matching tasks"
 // in the language the app shows.
-func EmptyFilter() string { return In(i18n.Locale()).EmptyFilter() }
+func EmptyFilter() string {
+	return Catalog.Say("emptyFilter", nil)
+}
 
 // EmptyFilter says "No matching tasks"
 // in the language of msgs.
@@ -544,7 +636,9 @@ func (msgs Messages) EmptyFilter() string {
 
 // EmptyTodayHint says "Type below and press {enter} to add"
 // in the language the app shows.
-func EmptyTodayHint(enter string) string { return In(i18n.Locale()).EmptyTodayHint(enter) }
+func EmptyTodayHint(enter string) string {
+	return Catalog.Say("emptyTodayHint", map[string]any{"enter": enter})
+}
 
 // EmptyTodayHint says "Type below and press {enter} to add"
 // in the language of msgs.
@@ -554,7 +648,9 @@ func (msgs Messages) EmptyTodayHint(enter string) string {
 
 // StatusDeleted says "Deleted “{text}”"
 // in the language the app shows.
-func StatusDeleted(text string) string { return In(i18n.Locale()).StatusDeleted(text) }
+func StatusDeleted(text string) string {
+	return Catalog.Say("statusDeleted", map[string]any{"text": text})
+}
 
 // StatusDeleted says "Deleted “{text}”"
 // in the language of msgs.
@@ -564,7 +660,9 @@ func (msgs Messages) StatusDeleted(text string) string {
 
 // Undo says "Undo"
 // in the language the app shows.
-func Undo() string { return In(i18n.Locale()).Undo() }
+func Undo() string {
+	return Catalog.Say("undo", nil)
+}
 
 // Undo says "Undo"
 // in the language of msgs.
@@ -574,7 +672,9 @@ func (msgs Messages) Undo() string {
 
 // ToggleTask says "Toggle {task}"
 // in the language the app shows.
-func ToggleTask(task string) string { return In(i18n.Locale()).ToggleTask(task) }
+func ToggleTask(task string) string {
+	return Catalog.Say("toggleTask", map[string]any{"task": task})
+}
 
 // ToggleTask says "Toggle {task}"
 // in the language of msgs.
@@ -584,7 +684,9 @@ func (msgs Messages) ToggleTask(task string) string {
 
 // ToggleTaskTip says "Done / not done"
 // in the language the app shows.
-func ToggleTaskTip() string { return In(i18n.Locale()).ToggleTaskTip() }
+func ToggleTaskTip() string {
+	return Catalog.Say("toggleTaskTip", nil)
+}
 
 // ToggleTaskTip says "Done / not done"
 // in the language of msgs.
@@ -594,7 +696,9 @@ func (msgs Messages) ToggleTaskTip() string {
 
 // EditTask says "Edit task"
 // in the language the app shows.
-func EditTask() string { return In(i18n.Locale()).EditTask() }
+func EditTask() string {
+	return Catalog.Say("editTask", nil)
+}
 
 // EditTask says "Edit task"
 // in the language of msgs.
@@ -604,7 +708,9 @@ func (msgs Messages) EditTask() string {
 
 // FilterTag says "Filter #{tag}"
 // in the language the app shows.
-func FilterTag(tag string) string { return In(i18n.Locale()).FilterTag(tag) }
+func FilterTag(tag string) string {
+	return Catalog.Say("filterTag", map[string]any{"tag": tag})
+}
 
 // FilterTag says "Filter #{tag}"
 // in the language of msgs.
@@ -614,7 +720,9 @@ func (msgs Messages) FilterTag(tag string) string {
 
 // TimeThisTask says "Time this task instead; the countdown goes on"
 // in the language the app shows.
-func TimeThisTask() string { return In(i18n.Locale()).TimeThisTask() }
+func TimeThisTask() string {
+	return Catalog.Say("timeThisTask", nil)
+}
 
 // TimeThisTask says "Time this task instead; the countdown goes on"
 // in the language of msgs.
@@ -624,7 +732,9 @@ func (msgs Messages) TimeThisTask() string {
 
 // TimingThisTask says "Timing this task"
 // in the language the app shows.
-func TimingThisTask() string { return In(i18n.Locale()).TimingThisTask() }
+func TimingThisTask() string {
+	return Catalog.Say("timingThisTask", nil)
+}
 
 // TimingThisTask says "Timing this task"
 // in the language of msgs.
@@ -634,7 +744,9 @@ func (msgs Messages) TimingThisTask() string {
 
 // DeleteTask says "Delete task"
 // in the language the app shows.
-func DeleteTask() string { return In(i18n.Locale()).DeleteTask() }
+func DeleteTask() string {
+	return Catalog.Say("deleteTask", nil)
+}
 
 // DeleteTask says "Delete task"
 // in the language of msgs.
@@ -644,7 +756,9 @@ func (msgs Messages) DeleteTask() string {
 
 // MenuEdit says "Edit"
 // in the language the app shows.
-func MenuEdit() string { return In(i18n.Locale()).MenuEdit() }
+func MenuEdit() string {
+	return Catalog.Say("menuEdit", nil)
+}
 
 // MenuEdit says "Edit"
 // in the language of msgs.
@@ -654,7 +768,9 @@ func (msgs Messages) MenuEdit() string {
 
 // MenuQuadrant says "Quadrant"
 // in the language the app shows.
-func MenuQuadrant() string { return In(i18n.Locale()).MenuQuadrant() }
+func MenuQuadrant() string {
+	return Catalog.Say("menuQuadrant", nil)
+}
 
 // MenuQuadrant says "Quadrant"
 // in the language of msgs.
@@ -664,7 +780,9 @@ func (msgs Messages) MenuQuadrant() string {
 
 // Quadrant1 says "Important and urgent !1"
 // in the language the app shows.
-func Quadrant1() string { return In(i18n.Locale()).Quadrant1() }
+func Quadrant1() string {
+	return Catalog.Say("quadrant1", nil)
+}
 
 // Quadrant1 says "Important and urgent !1"
 // in the language of msgs.
@@ -674,7 +792,9 @@ func (msgs Messages) Quadrant1() string {
 
 // Quadrant2 says "Important, not urgent !2"
 // in the language the app shows.
-func Quadrant2() string { return In(i18n.Locale()).Quadrant2() }
+func Quadrant2() string {
+	return Catalog.Say("quadrant2", nil)
+}
 
 // Quadrant2 says "Important, not urgent !2"
 // in the language of msgs.
@@ -684,7 +804,9 @@ func (msgs Messages) Quadrant2() string {
 
 // Quadrant3 says "Urgent, not important !3"
 // in the language the app shows.
-func Quadrant3() string { return In(i18n.Locale()).Quadrant3() }
+func Quadrant3() string {
+	return Catalog.Say("quadrant3", nil)
+}
 
 // Quadrant3 says "Urgent, not important !3"
 // in the language of msgs.
@@ -694,7 +816,9 @@ func (msgs Messages) Quadrant3() string {
 
 // Quadrant4 says "Neither !4"
 // in the language the app shows.
-func Quadrant4() string { return In(i18n.Locale()).Quadrant4() }
+func Quadrant4() string {
+	return Catalog.Say("quadrant4", nil)
+}
 
 // Quadrant4 says "Neither !4"
 // in the language of msgs.
@@ -704,7 +828,9 @@ func (msgs Messages) Quadrant4() string {
 
 // ClearQuadrant says "Clear mark"
 // in the language the app shows.
-func ClearQuadrant() string { return In(i18n.Locale()).ClearQuadrant() }
+func ClearQuadrant() string {
+	return Catalog.Say("clearQuadrant", nil)
+}
 
 // ClearQuadrant says "Clear mark"
 // in the language of msgs.
@@ -714,7 +840,9 @@ func (msgs Messages) ClearQuadrant() string {
 
 // MenuMoveTo says "Move to"
 // in the language the app shows.
-func MenuMoveTo() string { return In(i18n.Locale()).MenuMoveTo() }
+func MenuMoveTo() string {
+	return Catalog.Say("menuMoveTo", nil)
+}
 
 // MenuMoveTo says "Move to"
 // in the language of msgs.
@@ -724,7 +852,9 @@ func (msgs Messages) MenuMoveTo() string {
 
 // MenuDelete says "Delete"
 // in the language the app shows.
-func MenuDelete() string { return In(i18n.Locale()).MenuDelete() }
+func MenuDelete() string {
+	return Catalog.Say("menuDelete", nil)
+}
 
 // MenuDelete says "Delete"
 // in the language of msgs.
@@ -734,7 +864,9 @@ func (msgs Messages) MenuDelete() string {
 
 // QuickAdd says "Add a todo"
 // in the language the app shows.
-func QuickAdd() string { return In(i18n.Locale()).QuickAdd() }
+func QuickAdd() string {
+	return Catalog.Say("quickAdd", nil)
+}
 
 // QuickAdd says "Add a todo"
 // in the language of msgs.
@@ -744,7 +876,9 @@ func (msgs Messages) QuickAdd() string {
 
 // QuickAddPlaceholder says "Add a todo…"
 // in the language the app shows.
-func QuickAddPlaceholder() string { return In(i18n.Locale()).QuickAddPlaceholder() }
+func QuickAddPlaceholder() string {
+	return Catalog.Say("quickAddPlaceholder", nil)
+}
 
 // QuickAddPlaceholder says "Add a todo…"
 // in the language of msgs.
@@ -754,7 +888,9 @@ func (msgs Messages) QuickAddPlaceholder() string {
 
 // QuickAddTagPlaceholder says "Add to #{tag}…"
 // in the language the app shows.
-func QuickAddTagPlaceholder(tag string) string { return In(i18n.Locale()).QuickAddTagPlaceholder(tag) }
+func QuickAddTagPlaceholder(tag string) string {
+	return Catalog.Say("quickAddTagPlaceholder", map[string]any{"tag": tag})
+}
 
 // QuickAddTagPlaceholder says "Add to #{tag}…"
 // in the language of msgs.
@@ -764,7 +900,9 @@ func (msgs Messages) QuickAddTagPlaceholder(tag string) string {
 
 // AddToToday says "Add to Today"
 // in the language the app shows.
-func AddToToday() string { return In(i18n.Locale()).AddToToday() }
+func AddToToday() string {
+	return Catalog.Say("addToToday", nil)
+}
 
 // AddToToday says "Add to Today"
 // in the language of msgs.
@@ -774,7 +912,9 @@ func (msgs Messages) AddToToday() string {
 
 // OpenFile says "Open the file"
 // in the language the app shows.
-func OpenFile() string { return In(i18n.Locale()).OpenFile() }
+func OpenFile() string {
+	return Catalog.Say("openFile", nil)
+}
 
 // OpenFile says "Open the file"
 // in the language of msgs.
@@ -784,7 +924,9 @@ func (msgs Messages) OpenFile() string {
 
 // ShowInFolder says "Show in Finder / file manager"
 // in the language the app shows.
-func ShowInFolder() string { return In(i18n.Locale()).ShowInFolder() }
+func ShowInFolder() string {
+	return Catalog.Say("showInFolder", nil)
+}
 
 // ShowInFolder says "Show in Finder / file manager"
 // in the language of msgs.
@@ -794,7 +936,9 @@ func (msgs Messages) ShowInFolder() string {
 
 // CopyPath says "Copy path"
 // in the language the app shows.
-func CopyPath() string { return In(i18n.Locale()).CopyPath() }
+func CopyPath() string {
+	return Catalog.Say("copyPath", nil)
+}
 
 // CopyPath says "Copy path"
 // in the language of msgs.
@@ -804,7 +948,9 @@ func (msgs Messages) CopyPath() string {
 
 // Settings says "Settings"
 // in the language the app shows.
-func Settings() string { return In(i18n.Locale()).Settings() }
+func Settings() string {
+	return Catalog.Say("settings", nil)
+}
 
 // Settings says "Settings"
 // in the language of msgs.
@@ -814,7 +960,9 @@ func (msgs Messages) Settings() string {
 
 // Help says "Help"
 // in the language the app shows.
-func Help() string { return In(i18n.Locale()).Help() }
+func Help() string {
+	return Catalog.Say("help", nil)
+}
 
 // Help says "Help"
 // in the language of msgs.
@@ -824,7 +972,9 @@ func (msgs Messages) Help() string {
 
 // Quit says "Quit"
 // in the language the app shows.
-func Quit() string { return In(i18n.Locale()).Quit() }
+func Quit() string {
+	return Catalog.Say("quit", nil)
+}
 
 // Quit says "Quit"
 // in the language of msgs.
@@ -834,7 +984,9 @@ func (msgs Messages) Quit() string {
 
 // QuitHibi says "Quit Hibi"
 // in the language the app shows.
-func QuitHibi() string { return In(i18n.Locale()).QuitHibi() }
+func QuitHibi() string {
+	return Catalog.Say("quitHibi", nil)
+}
 
 // QuitHibi says "Quit Hibi"
 // in the language of msgs.
@@ -844,7 +996,9 @@ func (msgs Messages) QuitHibi() string {
 
 // HelpTitle says "Using Hibi"
 // in the language the app shows.
-func HelpTitle() string { return In(i18n.Locale()).HelpTitle() }
+func HelpTitle() string {
+	return Catalog.Say("helpTitle", nil)
+}
 
 // HelpTitle says "Using Hibi"
 // in the language of msgs.
@@ -854,7 +1008,9 @@ func (msgs Messages) HelpTitle() string {
 
 // Help1 says "{hotkey} opens Hibi from any app; Esc closes it"
 // in the language the app shows.
-func Help1(hotkey string) string { return In(i18n.Locale()).Help1(hotkey) }
+func Help1(hotkey string) string {
+	return Catalog.Say("help1", map[string]any{"hotkey": hotkey})
+}
 
 // Help1 says "{hotkey} opens Hibi from any app; Esc closes it"
 // in the language of msgs.
@@ -865,7 +1021,7 @@ func (msgs Messages) Help1(hotkey string) string {
 // Help2 says "{enter} Today · {altEnter} 3-Day · {cmdEnter} Week"
 // in the language the app shows.
 func Help2(enter string, altEnter string, cmdEnter string) string {
-	return In(i18n.Locale()).Help2(enter, altEnter, cmdEnter)
+	return Catalog.Say("help2", map[string]any{"enter": enter, "altEnter": altEnter, "cmdEnter": cmdEnter})
 }
 
 // Help2 says "{enter} Today · {altEnter} 3-Day · {cmdEnter} Week"
@@ -876,7 +1032,9 @@ func (msgs Messages) Help2(enter string, altEnter string, cmdEnter string) strin
 
 // Help3 says "↑↓ select a task: Space done · {enter} edit · F time · 1~4 quadrant · {cmdDelete} delete"
 // in the language the app shows.
-func Help3(enter string, cmdDelete string) string { return In(i18n.Locale()).Help3(enter, cmdDelete) }
+func Help3(enter string, cmdDelete string) string {
+	return Catalog.Say("help3", map[string]any{"enter": enter, "cmdDelete": cmdDelete})
+}
 
 // Help3 says "↑↓ select a task: Space done · {enter} edit · F time · 1~4 quadrant · {cmdDelete} delete"
 // in the language of msgs.
@@ -886,7 +1044,9 @@ func (msgs Messages) Help3(enter string, cmdDelete string) string {
 
 // Help4 says "{cmdArrows} moves the selected task to the tier above or below"
 // in the language the app shows.
-func Help4(cmdArrows string) string { return In(i18n.Locale()).Help4(cmdArrows) }
+func Help4(cmdArrows string) string {
+	return Catalog.Say("help4", map[string]any{"cmdArrows": cmdArrows})
+}
 
 // Help4 says "{cmdArrows} moves the selected task to the tier above or below"
 // in the language of msgs.
@@ -896,7 +1056,9 @@ func (msgs Messages) Help4(cmdArrows string) string {
 
 // Help5 says "Text #tag !1~!4; a ⏱40m mark records time"
 // in the language the app shows.
-func Help5() string { return In(i18n.Locale()).Help5() }
+func Help5() string {
+	return Catalog.Say("help5", nil)
+}
 
 // Help5 says "Text #tag !1~!4; a ⏱40m mark records time"
 // in the language of msgs.
@@ -906,7 +1068,9 @@ func (msgs Messages) Help5() string {
 
 // Help6 says "Drag a task to reorder; double-click to edit, Enter saves, Esc discards; right-click for more"
 // in the language the app shows.
-func Help6() string { return In(i18n.Locale()).Help6() }
+func Help6() string {
+	return Catalog.Say("help6", nil)
+}
 
 // Help6 says "Drag a task to reorder; double-click to edit, Enter saves, Esc discards; right-click for more"
 // in the language of msgs.
@@ -916,7 +1080,9 @@ func (msgs Messages) Help6() string {
 
 // Help7 says "Click a tag to filter; tasks added while filtering get that tag"
 // in the language the app shows.
-func Help7() string { return In(i18n.Locale()).Help7() }
+func Help7() string {
+	return Catalog.Say("help7", nil)
+}
 
 // Help7 says "Click a tag to filter; tasks added while filtering get that tag"
 // in the language of msgs.
@@ -926,7 +1092,9 @@ func (msgs Messages) Help7() string {
 
 // Help8 says "Auto-start, ending the session when you leave and the sitting reminder can all be changed in the settings"
 // in the language the app shows.
-func Help8() string { return In(i18n.Locale()).Help8() }
+func Help8() string {
+	return Catalog.Say("help8", nil)
+}
 
 // Help8 says "Auto-start, ending the session when you leave and the sitting reminder can all be changed in the settings"
 // in the language of msgs.
@@ -936,7 +1104,9 @@ func (msgs Messages) Help8() string {
 
 // Help9 says "Hover a task and click play to time it"
 // in the language the app shows.
-func Help9() string { return In(i18n.Locale()).Help9() }
+func Help9() string {
+	return Catalog.Say("help9", nil)
+}
 
 // Help9 says "Hover a task and click play to time it"
 // in the language of msgs.
@@ -946,7 +1116,9 @@ func (msgs Messages) Help9() string {
 
 // Help10 says "Every change is written to {path} at once; edits from elsewhere reload by themselves"
 // in the language the app shows.
-func Help10(path string) string { return In(i18n.Locale()).Help10(path) }
+func Help10(path string) string {
+	return Catalog.Say("help10", map[string]any{"path": path})
+}
 
 // Help10 says "Every change is written to {path} at once; edits from elsewhere reload by themselves"
 // in the language of msgs.
@@ -956,7 +1128,9 @@ func (msgs Messages) Help10(path string) string {
 
 // CloseSettings says "Close settings"
 // in the language the app shows.
-func CloseSettings() string { return In(i18n.Locale()).CloseSettings() }
+func CloseSettings() string {
+	return Catalog.Say("closeSettings", nil)
+}
 
 // CloseSettings says "Close settings"
 // in the language of msgs.
@@ -966,7 +1140,9 @@ func (msgs Messages) CloseSettings() string {
 
 // AutoSenseHeading says "Auto sensing"
 // in the language the app shows.
-func AutoSenseHeading() string { return In(i18n.Locale()).AutoSenseHeading() }
+func AutoSenseHeading() string {
+	return Catalog.Say("autoSenseHeading", nil)
+}
 
 // AutoSenseHeading says "Auto sensing"
 // in the language of msgs.
@@ -976,7 +1152,9 @@ func (msgs Messages) AutoSenseHeading() string {
 
 // AutoStartTitle says "Start focus by itself at the computer"
 // in the language the app shows.
-func AutoStartTitle() string { return In(i18n.Locale()).AutoStartTitle() }
+func AutoStartTitle() string {
+	return Catalog.Say("autoStartTitle", nil)
+}
 
 // AutoStartTitle says "Start focus by itself at the computer"
 // in the language of msgs.
@@ -986,7 +1164,9 @@ func (msgs Messages) AutoStartTitle() string {
 
 // AutoStartNote says "Starts with the length you picked last: at launch, when you come back after leaving, and when a break ends. After you…"
 // in the language the app shows.
-func AutoStartNote(minutes int) string { return In(i18n.Locale()).AutoStartNote(minutes) }
+func AutoStartNote(minutes int) string {
+	return Catalog.Say("autoStartNote", map[string]any{"minutes": minutes})
+}
 
 // AutoStartNote says "Starts with the length you picked last: at launch, when you come back after leaving, and when a break ends. After you…"
 // in the language of msgs.
@@ -996,7 +1176,9 @@ func (msgs Messages) AutoStartNote(minutes int) string {
 
 // EndOnAwayTitle says "End the session when you leave"
 // in the language the app shows.
-func EndOnAwayTitle() string { return In(i18n.Locale()).EndOnAwayTitle() }
+func EndOnAwayTitle() string {
+	return Catalog.Say("endOnAwayTitle", nil)
+}
 
 // EndOnAwayTitle says "End the session when you leave"
 // in the language of msgs.
@@ -1006,7 +1188,9 @@ func (msgs Messages) EndOnAwayTitle() string {
 
 // EndOnAwayNote says "Leaving counts as the break, and the task gets only the time before you left. A waiting break prompt closes too."
 // in the language the app shows.
-func EndOnAwayNote() string { return In(i18n.Locale()).EndOnAwayNote() }
+func EndOnAwayNote() string {
+	return Catalog.Say("endOnAwayNote", nil)
+}
 
 // EndOnAwayNote says "Leaving counts as the break, and the task gets only the time before you left. A waiting break prompt closes too."
 // in the language of msgs.
@@ -1016,7 +1200,9 @@ func (msgs Messages) EndOnAwayNote() string {
 
 // AwayLabel says "Minutes without input that count as leaving"
 // in the language the app shows.
-func AwayLabel() string { return In(i18n.Locale()).AwayLabel() }
+func AwayLabel() string {
+	return Catalog.Say("awayLabel", nil)
+}
 
 // AwayLabel says "Minutes without input that count as leaving"
 // in the language of msgs.
@@ -1026,7 +1212,9 @@ func (msgs Messages) AwayLabel() string {
 
 // AwayNote says "This long without keyboard or mouse input, or asleep this long, counts as leaving. Watching a video or reading withou…"
 // in the language the app shows.
-func AwayNote() string { return In(i18n.Locale()).AwayNote() }
+func AwayNote() string {
+	return Catalog.Say("awayNote", nil)
+}
 
 // AwayNote says "This long without keyboard or mouse input, or asleep this long, counts as leaving. Watching a video or reading withou…"
 // in the language of msgs.
@@ -1036,7 +1224,9 @@ func (msgs Messages) AwayNote() string {
 
 // AwayNoteActivity says "This long without keyboard or mouse input, or asleep this long, counts as leaving. A playing video or a call does not…"
 // in the language the app shows.
-func AwayNoteActivity() string { return In(i18n.Locale()).AwayNoteActivity() }
+func AwayNoteActivity() string {
+	return Catalog.Say("awayNoteActivity", nil)
+}
 
 // AwayNoteActivity says "This long without keyboard or mouse input, or asleep this long, counts as leaving. A playing video or a call does not…"
 // in the language of msgs.
@@ -1046,7 +1236,9 @@ func (msgs Messages) AwayNoteActivity() string {
 
 // AwayNoteUnused says "Not used while both settings above are off."
 // in the language the app shows.
-func AwayNoteUnused() string { return In(i18n.Locale()).AwayNoteUnused() }
+func AwayNoteUnused() string {
+	return Catalog.Say("awayNoteUnused", nil)
+}
 
 // AwayNoteUnused says "Not used while both settings above are off."
 // in the language of msgs.
@@ -1056,7 +1248,9 @@ func (msgs Messages) AwayNoteUnused() string {
 
 // SitSettingTitle says "Sitting reminder"
 // in the language the app shows.
-func SitSettingTitle() string { return In(i18n.Locale()).SitSettingTitle() }
+func SitSettingTitle() string {
+	return Catalog.Say("sitSettingTitle", nil)
+}
 
 // SitSettingTitle says "Sitting reminder"
 // in the language of msgs.
@@ -1066,7 +1260,9 @@ func (msgs Messages) SitSettingTitle() string {
 
 // SitSettingNote says "After you sit for the time below, a notification asks you to get up and walk for 3 minutes; the countdown goes on. 3 …"
 // in the language the app shows.
-func SitSettingNote() string { return In(i18n.Locale()).SitSettingNote() }
+func SitSettingNote() string {
+	return Catalog.Say("sitSettingNote", nil)
+}
 
 // SitSettingNote says "After you sit for the time below, a notification asks you to get up and walk for 3 minutes; the countdown goes on. 3 …"
 // in the language of msgs.
@@ -1076,7 +1272,9 @@ func (msgs Messages) SitSettingNote() string {
 
 // SitLabel says "Remind after sitting (minutes)"
 // in the language the app shows.
-func SitLabel() string { return In(i18n.Locale()).SitLabel() }
+func SitLabel() string {
+	return Catalog.Say("sitLabel", nil)
+}
 
 // SitLabel says "Remind after sitting (minutes)"
 // in the language of msgs.
@@ -1086,7 +1284,9 @@ func (msgs Messages) SitLabel() string {
 
 // SitStudy says "In a study, a 5-minute walk every 30 minutes lowered both blood sugar and blood pressure; a walk every 60 minutes did…"
 // in the language the app shows.
-func SitStudy() string { return In(i18n.Locale()).SitStudy() }
+func SitStudy() string {
+	return Catalog.Say("sitStudy", nil)
+}
 
 // SitStudy says "In a study, a 5-minute walk every 30 minutes lowered both blood sugar and blood pressure; a walk every 60 minutes did…"
 // in the language of msgs.
@@ -1096,7 +1296,9 @@ func (msgs Messages) SitStudy() string {
 
 // NoteTitle says "Your own line in reminders"
 // in the language the app shows.
-func NoteTitle() string { return In(i18n.Locale()).NoteTitle() }
+func NoteTitle() string {
+	return Catalog.Say("noteTitle", nil)
+}
 
 // NoteTitle says "Your own line in reminders"
 // in the language of msgs.
@@ -1106,7 +1308,9 @@ func (msgs Messages) NoteTitle() string {
 
 // NotePlaceholder says "Such as: look out of the window"
 // in the language the app shows.
-func NotePlaceholder() string { return In(i18n.Locale()).NotePlaceholder() }
+func NotePlaceholder() string {
+	return Catalog.Say("notePlaceholder", nil)
+}
 
 // NotePlaceholder says "Such as: look out of the window"
 // in the language of msgs.
@@ -1116,7 +1320,9 @@ func (msgs Messages) NotePlaceholder() string {
 
 // NoteNote says "Shown in the sitting reminder and in the prompt when focus ends. Leave it empty for none."
 // in the language the app shows.
-func NoteNote() string { return In(i18n.Locale()).NoteNote() }
+func NoteNote() string {
+	return Catalog.Say("noteNote", nil)
+}
 
 // NoteNote says "Shown in the sitting reminder and in the prompt when focus ends. Leave it empty for none."
 // in the language of msgs.
@@ -1126,7 +1332,9 @@ func (msgs Messages) NoteNote() string {
 
 // ActivityTitle says "Notice videos, calls and typing"
 // in the language the app shows.
-func ActivityTitle() string { return In(i18n.Locale()).ActivityTitle() }
+func ActivityTitle() string {
+	return Catalog.Say("activityTitle", nil)
+}
 
 // ActivityTitle says "Notice videos, calls and typing"
 // in the language of msgs.
@@ -1136,7 +1344,9 @@ func (msgs Messages) ActivityTitle() string {
 
 // ActivityNote says "While a video plays or a call goes on, not touching the computer does not count as leaving or getting up. If you type…"
 // in the language the app shows.
-func ActivityNote() string { return In(i18n.Locale()).ActivityNote() }
+func ActivityNote() string {
+	return Catalog.Say("activityNote", nil)
+}
 
 // ActivityNote says "While a video plays or a call goes on, not touching the computer does not count as leaving or getting up. If you type…"
 // in the language of msgs.
@@ -1146,7 +1356,9 @@ func (msgs Messages) ActivityNote() string {
 
 // AllOffNote says "With all of these off, Hibi does not read the keyboard and mouse idle time."
 // in the language the app shows.
-func AllOffNote() string { return In(i18n.Locale()).AllOffNote() }
+func AllOffNote() string {
+	return Catalog.Say("allOffNote", nil)
+}
 
 // AllOffNote says "With all of these off, Hibi does not read the keyboard and mouse idle time."
 // in the language of msgs.
@@ -1156,7 +1368,9 @@ func (msgs Messages) AllOffNote() string {
 
 // StartupHeading says "Startup"
 // in the language the app shows.
-func StartupHeading() string { return In(i18n.Locale()).StartupHeading() }
+func StartupHeading() string {
+	return Catalog.Say("startupHeading", nil)
+}
 
 // StartupHeading says "Startup"
 // in the language of msgs.
@@ -1166,7 +1380,9 @@ func (msgs Messages) StartupHeading() string {
 
 // OpenAtLoginTitle says "Open Hibi at login"
 // in the language the app shows.
-func OpenAtLoginTitle() string { return In(i18n.Locale()).OpenAtLoginTitle() }
+func OpenAtLoginTitle() string {
+	return Catalog.Say("openAtLoginTitle", nil)
+}
 
 // OpenAtLoginTitle says "Open Hibi at login"
 // in the language of msgs.
@@ -1176,7 +1392,9 @@ func (msgs Messages) OpenAtLoginTitle() string {
 
 // OpenAtLoginNote says "Hibi times your focus only while it runs."
 // in the language the app shows.
-func OpenAtLoginNote() string { return In(i18n.Locale()).OpenAtLoginNote() }
+func OpenAtLoginNote() string {
+	return Catalog.Say("openAtLoginNote", nil)
+}
 
 // OpenAtLoginNote says "Hibi times your focus only while it runs."
 // in the language of msgs.
@@ -1186,7 +1404,9 @@ func (msgs Messages) OpenAtLoginNote() string {
 
 // LanguageHeading says "Language"
 // in the language the app shows.
-func LanguageHeading() string { return In(i18n.Locale()).LanguageHeading() }
+func LanguageHeading() string {
+	return Catalog.Say("languageHeading", nil)
+}
 
 // LanguageHeading says "Language"
 // in the language of msgs.
@@ -1196,7 +1416,9 @@ func (msgs Messages) LanguageHeading() string {
 
 // PromptTitle says "Focus done"
 // in the language the app shows.
-func PromptTitle() string { return In(i18n.Locale()).PromptTitle() }
+func PromptTitle() string {
+	return Catalog.Say("promptTitle", nil)
+}
 
 // PromptTitle says "Focus done"
 // in the language of msgs.
@@ -1206,7 +1428,9 @@ func (msgs Messages) PromptTitle() string {
 
 // PromptDone says "{minutes, plural, one {# minute, done.} other {# minutes, done.}}"
 // in the language the app shows.
-func PromptDone(minutes int) string { return In(i18n.Locale()).PromptDone(minutes) }
+func PromptDone(minutes int) string {
+	return Catalog.Say("promptDone", map[string]any{"minutes": minutes})
+}
 
 // PromptDone says "{minutes, plural, one {# minute, done.} other {# minutes, done.}}"
 // in the language of msgs.
@@ -1216,7 +1440,9 @@ func (msgs Messages) PromptDone(minutes int) string {
 
 // PromptStreak says "{minutes} minutes of focus in a row, with no break"
 // in the language the app shows.
-func PromptStreak(minutes int) string { return In(i18n.Locale()).PromptStreak(minutes) }
+func PromptStreak(minutes int) string {
+	return Catalog.Say("promptStreak", map[string]any{"minutes": minutes})
+}
 
 // PromptStreak says "{minutes} minutes of focus in a row, with no break"
 // in the language of msgs.
@@ -1226,7 +1452,9 @@ func (msgs Messages) PromptStreak(minutes int) string {
 
 // PromptRest says "Rest for {minutes} minutes"
 // in the language the app shows.
-func PromptRest(minutes int) string { return In(i18n.Locale()).PromptRest(minutes) }
+func PromptRest(minutes int) string {
+	return Catalog.Say("promptRest", map[string]any{"minutes": minutes})
+}
 
 // PromptRest says "Rest for {minutes} minutes"
 // in the language of msgs.
@@ -1236,7 +1464,9 @@ func (msgs Messages) PromptRest(minutes int) string {
 
 // TipShort says "Use the restroom, get some water, walk around."
 // in the language the app shows.
-func TipShort() string { return In(i18n.Locale()).TipShort() }
+func TipShort() string {
+	return Catalog.Say("tipShort", nil)
+}
 
 // TipShort says "Use the restroom, get some water, walk around."
 // in the language of msgs.
@@ -1246,7 +1476,9 @@ func (msgs Messages) TipShort() string {
 
 // TipMedium says "Walk around, loosen your neck, shoulders and wrists, and look at something far away."
 // in the language the app shows.
-func TipMedium() string { return In(i18n.Locale()).TipMedium() }
+func TipMedium() string {
+	return Catalog.Say("tipMedium", nil)
+}
 
 // TipMedium says "Walk around, loosen your neck, shoulders and wrists, and look at something far away."
 // in the language of msgs.
@@ -1256,7 +1488,9 @@ func (msgs Messages) TipMedium() string {
 
 // TipLong says "Climb a few flights of stairs, or do 10 squats."
 // in the language the app shows.
-func TipLong() string { return In(i18n.Locale()).TipLong() }
+func TipLong() string {
+	return Catalog.Say("tipLong", nil)
+}
 
 // TipLong says "Climb a few flights of stairs, or do 10 squats."
 // in the language of msgs.
@@ -1266,7 +1500,9 @@ func (msgs Messages) TipLong() string {
 
 // TipVeryLong says "Too long without a break, so do not skip this one: climb a few flights of stairs, then do a set of push-ups."
 // in the language the app shows.
-func TipVeryLong() string { return In(i18n.Locale()).TipVeryLong() }
+func TipVeryLong() string {
+	return Catalog.Say("tipVeryLong", nil)
+}
 
 // TipVeryLong says "Too long without a break, so do not skip this one: climb a few flights of stairs, then do a set of push-ups."
 // in the language of msgs.
@@ -1276,7 +1512,9 @@ func (msgs Messages) TipVeryLong() string {
 
 // HamsterFocusing says "The hamster is focusing with you"
 // in the language the app shows.
-func HamsterFocusing() string { return In(i18n.Locale()).HamsterFocusing() }
+func HamsterFocusing() string {
+	return Catalog.Say("hamsterFocusing", nil)
+}
 
 // HamsterFocusing says "The hamster is focusing with you"
 // in the language of msgs.
@@ -1286,7 +1524,9 @@ func (msgs Messages) HamsterFocusing() string {
 
 // HamsterIdle says "The hamster is having a drink while nothing is timed"
 // in the language the app shows.
-func HamsterIdle() string { return In(i18n.Locale()).HamsterIdle() }
+func HamsterIdle() string {
+	return Catalog.Say("hamsterIdle", nil)
+}
 
 // HamsterIdle says "The hamster is having a drink while nothing is timed"
 // in the language of msgs.
@@ -1296,7 +1536,9 @@ func (msgs Messages) HamsterIdle() string {
 
 // ClaudeSessions says "Claude Code sessions"
 // in the language the app shows.
-func ClaudeSessions() string { return In(i18n.Locale()).ClaudeSessions() }
+func ClaudeSessions() string {
+	return Catalog.Say("claudeSessions", nil)
+}
 
 // ClaudeSessions says "Claude Code sessions"
 // in the language of msgs.
@@ -1306,7 +1548,9 @@ func (msgs Messages) ClaudeSessions() string {
 
 // ClaudeAsking says "{count} asking you"
 // in the language the app shows.
-func ClaudeAsking(count int) string { return In(i18n.Locale()).ClaudeAsking(count) }
+func ClaudeAsking(count int) string {
+	return Catalog.Say("claudeAsking", map[string]any{"count": count})
+}
 
 // ClaudeAsking says "{count} asking you"
 // in the language of msgs.
@@ -1316,7 +1560,9 @@ func (msgs Messages) ClaudeAsking(count int) string {
 
 // ClaudeStopped says "{count} stopped"
 // in the language the app shows.
-func ClaudeStopped(count int) string { return In(i18n.Locale()).ClaudeStopped(count) }
+func ClaudeStopped(count int) string {
+	return Catalog.Say("claudeStopped", map[string]any{"count": count})
+}
 
 // ClaudeStopped says "{count} stopped"
 // in the language of msgs.
@@ -1326,7 +1572,9 @@ func (msgs Messages) ClaudeStopped(count int) string {
 
 // ClaudeRunning says "{count} running"
 // in the language the app shows.
-func ClaudeRunning(count int) string { return In(i18n.Locale()).ClaudeRunning(count) }
+func ClaudeRunning(count int) string {
+	return Catalog.Say("claudeRunning", map[string]any{"count": count})
+}
 
 // ClaudeRunning says "{count} running"
 // in the language of msgs.
@@ -1336,7 +1584,9 @@ func (msgs Messages) ClaudeRunning(count int) string {
 
 // ClaudeLeftOpen says "{count, plural, one {# more is open, untouched for over a day} other {# more are open, untouched for over a day}}"
 // in the language the app shows.
-func ClaudeLeftOpen(count int) string { return In(i18n.Locale()).ClaudeLeftOpen(count) }
+func ClaudeLeftOpen(count int) string {
+	return Catalog.Say("claudeLeftOpen", map[string]any{"count": count})
+}
 
 // ClaudeLeftOpen says "{count, plural, one {# more is open, untouched for over a day} other {# more are open, untouched for over a day}}"
 // in the language of msgs.
@@ -1346,7 +1596,9 @@ func (msgs Messages) ClaudeLeftOpen(count int) string {
 
 // ClaudeHide says "Hide until it does something"
 // in the language the app shows.
-func ClaudeHide() string { return In(i18n.Locale()).ClaudeHide() }
+func ClaudeHide() string {
+	return Catalog.Say("claudeHide", nil)
+}
 
 // ClaudeHide says "Hide until it does something"
 // in the language of msgs.

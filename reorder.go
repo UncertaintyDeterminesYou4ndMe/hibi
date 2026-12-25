@@ -14,14 +14,10 @@ import (
 // dragged task goes, in the list's margins.
 const dropDot = 6
 
-// taskDrag is a task being dragged by its row.
-type taskDrag struct {
-	id   uint64
-	tier todo.Tier
-}
+// taskDrag is a task being dragged by its row: its ID.
+type taskDrag uint64
 
-// dropRow is the row of an open task in the frame before, from top to
-// bottom in the window.
+// dropRow is the row of an open task, from top to bottom in the window.
 type dropRow struct {
 	id          uint64
 	top, bottom float32
@@ -43,77 +39,96 @@ type dropPlace struct {
 	line   float32
 }
 
-// placeAt finds where drag would go with the pointer at y. ok is false where
-// the task already is.
-func placeAt(sections []dropSection, drag taskDrag, y float32) (place dropPlace, ok bool) {
+// placeAt finds where the task id would go with the pointer at y. ok is
+// false where the task already is.
+func placeAt(sections []dropSection, id uint64, y float32) (place dropPlace, ok bool) {
 	if len(sections) == 0 {
 		return dropPlace{}, false
 	}
-	s := sections[0]
+	to := sections[0]
 	for _, next := range sections[1:] {
 		if y >= next.top {
-			s = next
+			to = next
 		}
 	}
-	i := slices.IndexFunc(s.rows, func(r dropRow) bool { return y < (r.top+r.bottom)/2 })
-	place = dropPlace{tier: s.tier, line: s.end}
+	i := slices.IndexFunc(to.rows, func(r dropRow) bool { return y < (r.top+r.bottom)/2 })
+	place = dropPlace{tier: to.tier, line: to.end}
 	if i < 0 {
-		i = len(s.rows)
+		i = len(to.rows)
 	} else {
-		place.before, place.line = s.rows[i].id, s.rows[i].top-rowGap/2
+		place.before, place.line = to.rows[i].id, to.rows[i].top-rowGap/2
 	}
-	at := slices.IndexFunc(s.rows, func(r dropRow) bool { return r.id == drag.id })
-	stays := s.tier == drag.tier && at >= 0 && (i == at || i == at+1)
+	at := slices.IndexFunc(to.rows, func(r dropRow) bool { return r.id == id })
+	stays := at >= 0 && (i == at || i == at+1)
 	return place, !stays
 }
 
-// dropTasks takes the tasks dragged over the list, once its rows are built
-// (dropSections): it shows where the task would go with a line, and puts it
-// there as it drops.
-func (a *app) dropTasks(list ui.Element, p palette) {
-	_, y, _ := list.PointerPosition()
-	y += list.LayoutBounds().Y
-	if drag, ok := ui.Drop[taskDrag](list); ok {
-		place, moves := placeAt(a.dropSections, drag, y)
+// dropSections is where the list's sections and open tasks are now.
+func (a *app) dropSections() []dropSection {
+	v := a.view
+	var sections []dropSection
+	for _, e := range listEntries(v.data.Peek(), v.tag.Peek()) {
+		el, ok := v.places[e.key()]
+		if !ok || e.kind == entryNoMatch {
+			continue
+		}
+		box := el.LayoutBounds()
+		if n := len(sections); n == 0 || sections[n-1].tier != e.tier {
+			sections = append(sections, dropSection{tier: e.tier, top: box.Y, end: box.Y})
+		}
+		to := &sections[len(sections)-1]
+		switch {
+		case e.kind == entryHeading:
+			to.end = box.Y + box.H + rowGap/2
+		case e.kind == entryTask && !e.item.Done:
+			to.rows = append(to.rows, dropRow{e.item.ID, box.Y, box.Y + box.H})
+			to.end = box.Y + box.H + rowGap/2
+		}
+	}
+	return sections
+}
+
+// dropMark is the line that shows where the dragged task would go, y down
+// from the list's top.
+type dropMark struct {
+	shown bool
+	y     float32
+}
+
+// dropTasks takes the tasks dragged over the list: it shows where the task
+// would go with a line, and puts it there as it drops.
+func (a *app) dropTasks(list ui.Element) {
+	drop := a.view.drop
+	ui.OnCleanup(func() { drop.Set(dropMark{}) })
+	list.OnDragMove(func(id taskDrag, at ui.Point) {
+		place, moves := placeAt(a.dropSections(), uint64(id), at.Y)
 		if !moves {
+			drop.Set(dropMark{})
 			return
 		}
-		a.perform(a.store.Place(drag.id, drag.tier, place.tier, place.before))
-		if a.selID == drag.id {
-			a.selTier = place.tier
+		drop.Set(dropMark{true, place.line - list.LayoutBounds().Y})
+	}).OnDragOver(func(_ taskDrag, in bool) {
+		if !in {
+			drop.Set(dropMark{})
 		}
-		return
-	}
-	drag, ok := ui.DragOver[taskDrag](list)
-	if !ok {
-		return
-	}
-	place, moves := placeAt(a.dropSections, drag, y)
-	if !moves {
-		return
-	}
-	list.DrawOver(func(painter *ui.Painter, r ui.Rect) {
+	}).OnDrop(func(id taskDrag, at ui.Point) {
+		drop.Set(dropMark{})
+		place, moves := placeAt(a.dropSections(), uint64(id), at.Y)
+		if t, ok := a.task(uint64(id)); ok && moves {
+			a.perform(a.store.Place(uint64(id), t.tier, place.tier, place.before))
+		}
+	}).DrawOver(func(p *ui.Painter, r ui.Rect) {
+		mark := drop.Peek()
+		if !mark.shown {
+			return
+		}
 		// The copy under the pointer covers most of the line: the dots in
 		// the margins beside the rows show where it is.
-		painter.Fill(ui.Rect{X: r.X + inset, Y: place.line - 1, W: r.W - 2*inset, H: 2}, p.Ink, 1)
+		y := r.Y + mark.y
+		p.Fill(ui.Rect{X: r.X + inset, Y: y - 1, W: r.W - 2*inset, H: 2}, pal.Ink, 1)
 		for _, x := range []float32{r.X + 1, r.X + r.W - 1 - dropDot} {
-			painter.Fill(ui.Rect{X: x, Y: place.line - dropDot/2, W: dropDot, H: dropDot}, p.Ink, dropDot/2)
+			p.Fill(ui.Rect{X: x, Y: y - dropDot/2, W: dropDot, H: dropDot}, pal.Ink, dropDot/2)
 		}
 	})
-}
-
-// noteDropRow keeps where the row of an open task is, for dropTasks.
-func (a *app) noteDropRow(row ui.Element, id uint64) {
-	b := row.LayoutBounds()
-	if len(a.dropSections) == 0 || b.H == 0 {
-		return // new in this frame
-	}
-	s := &a.dropSections[len(a.dropSections)-1]
-	s.rows = append(s.rows, dropRow{id, b.Y, b.Y + b.H})
-	s.end = b.Y + b.H + rowGap/2
-}
-
-// noteDropSection starts a section whose rows, or empty state, are in rows.
-func (a *app) noteDropSection(tier todo.Tier, section, rows ui.Element) {
-	a.dropSections = append(a.dropSections, dropSection{tier: tier, top: section.LayoutBounds().Y, end: rows.LayoutBounds().Y})
+	ui.Effect(func() { drop.Get(); list.Repaint() })
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/internal/claude"
 	"github.com/UncertaintyDeterminesYou4ndMe/hibi/locales"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -31,32 +32,38 @@ const (
 // again (run).
 func (a *app) watchClaude(run uint64) {
 	for a.panelShown.Load() && a.claudeRun.Load() == run {
-		if a.readClaude() {
-			if panel := a.currentPanel(); panel != nil && a.panelShown.Load() {
-				panel.Update(func() {})
-			}
-		}
+		a.readClaude()
+		a.syncSoon() // the times since change even where the sessions did not
 		time.Sleep(claudeRefresh)
 	}
 }
 
-// readClaude reads the sessions, and reports whether they changed. Not on
-// the main thread: it takes a few tenths of a second.
-func (a *app) readClaude() bool {
+// readClaude reads the sessions. Not on the main thread: it takes a few
+// tenths of a second.
+func (a *app) readClaude() {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return false
+		return
 	}
 	sessions := claude.Sessions(filepath.Join(home, ".claude"), processAlive)
-	old := a.claudeSessions.Swap(&sessions)
-	return old == nil || !slices.Equal(*old, sessions)
+	a.claudeSessions.Store(&sessions)
 }
 
 // claudeView is the sessions sorted for the panel: those that wait, and how
 // many run or were left open.
 type claudeView struct {
-	waiting                   []claude.Session // Asking, then Stopped
+	waiting                   []waitingSession // Asking, then Stopped
 	asking, running, leftOpen int
+}
+
+// waitingSession is a session that waits, and for how long, as ago says it.
+type waitingSession struct {
+	claude.Session
+	ago string
+}
+
+func (v claudeView) equal(o claudeView) bool {
+	return v.asking == o.asking && v.running == o.running && v.leftOpen == o.leftOpen && slices.Equal(v.waiting, o.waiting)
 }
 
 func (a *app) claudeNow(now time.Time) claudeView {
@@ -73,7 +80,7 @@ func (a *app) claudeNow(now time.Time) claudeView {
 			v.leftOpen++
 		case a.claudeHidden[s.ID].Equal(s.Since):
 		default:
-			v.waiting = append(v.waiting, s)
+			v.waiting = append(v.waiting, waitingSession{s, ago(now.Sub(s.Since))})
 			if s.State == claude.Asking {
 				v.asking++
 			}
@@ -101,95 +108,95 @@ func (v claudeView) summary() string {
 // sessions that only run, it has not.
 func (v claudeView) lists() bool { return len(v.waiting)+v.leftOpen > 0 }
 
+var (
+	claudeRow   = s.Of(s.Width(s.Fill), s.Height(rowHeight), s.Padding(0, edge, 0, iconAxis-control/2), s.Align(s.Center), quick)
+	claudeOpens = s.Hover(s.Background(pal.Hover))
+	arrowDown   = s.Rotate(90)
+)
+
 // claudeLine is the summary. With a list to show it is a disclosure, as
 // macOS draws them: the arrow before the name points at it while closed, and
 // turns to point down at the list as it opens. Without one it is only text.
-func (a *app) claudeLine(c *ui.Context, p palette, v claudeView) {
-	summary := v.summary()
-	if summary == "" {
-		return
-	}
-	// The arrow is on the check circles' column, the name on the tasks' text.
-	var line ui.Element
-	arrow := p.Faint
-	if v.lists() {
-		line = ui.ButtonBase(c.Key("claude")).Label(locales.ClaudeSessions()).Expanded(a.showClaude)
-		if line.Hovered() {
-			arrow = p.Ink
-			line.Background(p.Hover)
-		}
-	} else {
-		line = ui.Row(c.Key("claude-text")).AlignItems(ui.Center)
-	}
-	line.FillWidth().Height(rowHeight).Padding(0, edge, 0, iconAxis-control/2)
-	line.Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-			box := ui.Box(c.Key("arrow")).Size(control, control).Center()
-			if v.lists() {
-				turn := float32(0)
-				if a.showClaude {
-					turn = 90
-				}
-				box.Rotate(box.Animate("turn", turn, 180*time.Millisecond))
-				box.Children(func() { glyph(c, "chevron.right", icons.chevronRight, 10, arrow) })
-			}
-			ui.Text(c, "Claude Code").FontSize(textSmall).FontWeight(600).TextColor(p.Muted).Padding(0, 8, 0, 4)
-			color := p.Muted
-			if v.asking > 0 {
-				color = p.Ink
-			}
-			ui.Text(c, summary).Grow(1).FontSize(textSmall).TextColor(color).MaxLines(1).Ellipsis("…")
+func (a *app) claudeLine() {
+	v := a.view
+	summary := ui.NewMemo(func() string { return v.claude.Get().summary() })
+	lists := func() bool { return v.claude.Get().lists() }
+	hovered := ui.NewSignal(false)
+	line := func() {
+		// The arrow is on the check circles' column, the name on the tasks' text.
+		ui.Box().Style(square, s.NoShrink(true), turn, s.When(v.showClaude, arrowDown)).Children(func() {
+			ui.Show(lists, func() {
+				glyph("chevron.right", icons.chevronRight, 10, func() s.Color {
+					if hovered.Get() {
+						return pal.Ink
+					}
+					return pal.Faint
+				})
+			})
 		})
-	})
-	if v.lists() && line.Clicked() {
-		a.showClaude = !a.showClaude
+		ui.Text("Claude Code").Style(heading, s.Padding(0, 8, 0, 4), s.NoShrink(true))
+		ui.Text(summary).Style(note, s.Grow(1), oneLine, s.TextColor(func() s.Color {
+			if v.claude.Get().asking > 0 {
+				return pal.Ink
+			}
+			return pal.Muted
+		}))
 	}
-	rule(c, p)
+	ui.Show(func() bool { return summary.Get() != "" }, func() {
+		ui.Show(lists, func() {
+			ui.ButtonBase().Label(locales.ClaudeSessions).Expanded(v.showClaude).OnHover(hovered.Set).
+				OnClick(func() { v.showClaude.Set(!v.showClaude.Peek()) }).Style(claudeRow, claudeOpens).Children(line)
+		}, func() {
+			ui.Row().Style(claudeRow).Children(line)
+		})
+		rule()
+	})
 }
 
 // claudeList is the sessions that wait, each with the question it asks or
 // what it said last, so that the user need not open one to know what it is
 // about.
-func (a *app) claudeList(c *ui.Context, p palette, v claudeView, now time.Time) {
-	ui.Column(c.Key("claude-list")).Gap(rowGap).Children(func() {
-		for _, s := range v.waiting {
-			a.claudeRow(c, p, s, now)
-		}
-		if v.leftOpen > 0 {
-			ui.Text(c, locales.ClaudeLeftOpen(v.leftOpen)).FontSize(textSmall).TextColor(p.Muted).Padding(4, inset, 0, iconAxis+control/2+4-inset)
-		}
+func (a *app) claudeList() {
+	v := a.view
+	ui.Show(func() bool { return v.showClaude.Get() && v.claude.Get().lists() }, func() {
+		ui.Column().Style(s.Padding(inset), s.Gap(rowGap)).Children(func() {
+			ui.ForStore(func() []waitingSession { return v.claude.Get().waiting },
+				func(w waitingSession) string { return w.ID }, a.claudeSession)
+			ui.Show(func() bool { return v.claude.Get().leftOpen > 0 }, func() {
+				ui.Text(func() string { return locales.ClaudeLeftOpen(v.claude.Get().leftOpen) }).
+					Style(note, s.Padding(4, inset, 0, iconAxis+control/2+4-inset))
+			})
+		})
+		rule()
 	})
 }
 
-func (a *app) claudeRow(c *ui.Context, p palette, s claude.Session, now time.Time) {
-	row := ui.Row(c.Key("claude-"+s.ID)).Padding(6, inset).Gap(2).AlignItems(ui.Start)
-	row = taskCard(row, p, row.Hovered(), false)
-	row.Children(func() {
+var (
+	claudeMark       = s.Of(s.Width(7), s.Height(7), s.Radius(3.5), s.BorderWidth(1.5), s.BorderColor(pal.Faint))
+	claudeMarkAsking = s.Of(s.Background(pal.Ink), s.BorderColor(pal.Ink))
+)
+
+func (a *app) claudeSession(w *ui.Store[waitingSession]) {
+	asking := w.Select(func(w *waitingSession) bool { return w.State == claude.Asking })
+	ui.Row().Group().Style(rowFill, s.Padding(6, inset), s.Gap(2), s.Align(s.Start), glide, s.Exit(s.Opacity(0))).Children(func() {
 		// Its mark on the check circles' column, its text on the tasks'.
-		ui.Box(c).Size(iconAxis+control/2-2*inset, 18).Padding(0, 0, 0, iconAxis-control/2-2*inset).Center().Children(func() {
-			mark := ui.Box(c).Size(7, 7).Radius(3.5)
-			if s.State == claude.Asking {
-				mark.Background(p.Ink)
-			} else {
-				mark.Border(1.5, p.Faint)
-			}
+		ui.Box().Style(s.Width(iconAxis+control/2-2*inset), s.Height(18), s.NoShrink(true), centered,
+			s.Padding(0, 0, 0, iconAxis-control/2-2*inset)).Children(func() {
+			ui.Box().Style(claudeMark, s.When(asking, claudeMarkAsking))
 		})
-		ui.Column(c).Grow(1).Gap(2).Padding(0, 0, 0, 2).Children(func() {
-			ui.Text(c, s.Title).FontSize(textTitle).TextColor(p.Ink).MaxLines(1).Ellipsis("…")
-			color := p.Muted
-			if s.State == claude.Asking {
-				color = p.Ink
-			}
-			ui.Text(c, s.Last).FontSize(textSmall).TextColor(color).MaxLines(2).Ellipsis("…")
-			ui.Text(c, s.Dir+" · "+ago(now.Sub(s.Since))).FontSize(textSmall).TextColor(p.Muted).MaxLines(1).Ellipsis("…")
+		ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Gap(2), s.Padding(0, 0, 0, 2)).Children(func() {
+			ui.Text(w.Select(func(w *waitingSession) string { return w.Title })).Style(titleText, oneLine)
+			ui.Text(w.Select(func(w *waitingSession) string { return w.Last })).
+				Style(note, s.MaxLines(2), s.When(asking, s.TextColor(pal.Ink)))
+			ui.Text(w.Select(func(w *waitingSession) string { return w.Dir + " · " + w.ago })).Style(note, oneLine)
 		})
-		ui.Box(c).Size(control, control).Children(func() {
-			if row.Hovered() && iconButton(c, "xmark", icons.close, locales.ClaudeHide(), p).Clicked() {
-				if a.claudeHidden == nil {
-					a.claudeHidden = map[string]time.Time{}
-				}
-				a.claudeHidden[s.ID] = s.Since
+		iconButton("xmark", icons.close, locales.ClaudeHide).TabStop(false).Style(rowAction, s.NoShrink(true)).OnClick(func() {
+			hide := w.Peek()
+			if a.claudeHidden == nil {
+				a.claudeHidden = map[string]time.Time{}
 			}
+			a.claudeHidden[hide.ID] = hide.Since
+			a.sync()
 		})
 	})
 }

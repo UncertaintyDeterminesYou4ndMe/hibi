@@ -19,9 +19,51 @@ func newPanelTestApp(t *testing.T) (*app, *ui.Tester) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := &app{store: store}
-	a.pomodoro = NewPomodoro(store, nil, 40)
-	return a, ui.NewTester(a.panelView, panelWidth, 640)
+	a := &app{store: store, view: newPanelState(), autoSense: defaultAutoSense()}
+	a.pomodoro = NewPomodoro(store, &panelTestHost{a: a}, 40)
+	store.SetOnChange(a.TimerChanged)
+	a.panelShown.Store(true)
+	a.sync()
+	tt := ui.NewTester(a.panelView, panelWidth, 640)
+	t.Cleanup(func() {
+		checkSignals(t, tt)
+		tt.Close()
+	})
+	return a, tt
+}
+
+// panelTestHost has the timer change the panel as in the app, and none of
+// what it asks of the desktop.
+type panelTestHost struct {
+	fakeTimerHost
+	a *app
+}
+
+func (h *panelTestHost) TimerChanged() { h.a.TimerChanged() }
+
+// checkSignals fails on what a view got wrong with its signals: one it reads
+// once, so that what it shows never changes, and the like.
+func checkSignals(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	for what, places := range map[string][]string{
+		"read once": tt.Untracked(), "written by a view": tt.OwnedWrites(),
+		"effects of nothing": tt.StaticEffects(), "memos used after their view": tt.DisposedMemos(),
+	} {
+		if len(places) > 0 {
+			t.Errorf("signals %s: %q", what, places)
+		}
+	}
+}
+
+// newPromptTester shows the break prompt at the size of its window.
+func newPromptTester(t *testing.T, a *app, height float32) *ui.Tester {
+	t.Helper()
+	tt := ui.NewTester(a.breakPromptView, promptWidth, height)
+	t.Cleanup(func() {
+		checkSignals(t, tt)
+		tt.Close()
+	})
+	return tt
 }
 
 func TestPanelFooterStaysVisibleAtMaxHeight(t *testing.T) {
@@ -36,13 +78,13 @@ func TestPanelFooterStaysVisibleAtMaxHeight(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	a.activeTag = "work"
-	a.showHelp = true
+	a.view.tag.Set("work")
+	a.view.showHelp.Set(true)
 	a.setStatus("测试错误状态")
 	if err := tt.Click("添加待办"); err != nil {
 		t.Fatal(err)
 	}
-	tt.SetSize(panelWidth, 680)
+	tt.Resize(panelWidth, 680)
 	for _, label := range []string{"添加待办", "打开文件", "使用帮助", "退出 Hibi"} {
 		r, ok := tt.Find(label)
 		if !ok {
@@ -56,9 +98,8 @@ func TestPanelFooterStaysVisibleAtMaxHeight(t *testing.T) {
 
 func TestSettingsScrollWithinThePanel(t *testing.T) {
 	a, tt := newPanelTestApp(t)
-	a.autoSense = defaultAutoSense()
-	a.showSettings = true
-	tt.SetSize(panelWidth, 680)
+	a.view.showSettings.Set(true)
+	tt.Resize(panelWidth, 680)
 	inside := func(label string) bool {
 		r, ok := tt.Find(label)
 		return ok && r.Y >= 0 && r.Y+r.H <= 676
@@ -66,7 +107,7 @@ func TestSettingsScrollWithinThePanel(t *testing.T) {
 	if !inside("退出 Hibi") {
 		t.Fatalf("the toolbar is clipped")
 	}
-	tt.Scroll(panelWidth/2, 300, 0, 2000)
+	tt.Scroll(ui.Point{X: panelWidth / 2, Y: 300}, 0, 2000)
 	if !inside("简体中文") || !inside("退出 Hibi") {
 		t.Fatalf("the language switch is out of reach")
 	}
@@ -96,8 +137,8 @@ func TestPanelQuickAddAndShortcuts(t *testing.T) {
 	if item.Text != "今日任务" || item.Quadrant != todo.Quadrant1 || len(item.Tags) != 1 {
 		t.Fatalf("quick add item=%#v", item)
 	}
-	if a.quickAdd != "" || !tt.HasText("今日任务") || !tt.HasText("三日任务") || !tt.HasText("本周任务") {
-		t.Fatalf("view after add=%q quickAdd=%q", tt.Texts(), a.quickAdd)
+	if a.view.quickAdd.Peek() != "" || !tt.HasText("今日任务") || !tt.HasText("三日任务") || !tt.HasText("本周任务") {
+		t.Fatalf("view after add=%q quickAdd=%q", tt.Texts(), a.view.quickAdd.Peek())
 	}
 }
 
@@ -124,7 +165,7 @@ func TestPanelContextMoveEditAndTagFilter(t *testing.T) {
 	if err := tt.ChooseMenuItem("编辑"); err != nil {
 		t.Fatal(err)
 	}
-	if a.editingID == 0 || !a.editingActive.Load() {
+	if a.view.editing.Peek() == 0 || !a.editingActive.Load() {
 		t.Fatal("edit did not start")
 	}
 	tt.Key(ui.Cmd, ui.KeyA)
@@ -134,19 +175,19 @@ func TestPanelContextMoveEditAndTagFilter(t *testing.T) {
 	if item.Text != "改后的报告" || item.Quadrant != todo.Quadrant3 || len(item.Tags) != 1 || item.Tags[0] != "next" {
 		t.Fatalf("edited item=%#v", item)
 	}
-	if a.editingID != 0 || a.editingActive.Load() {
+	if a.view.editing.Peek() != 0 || a.editingActive.Load() {
 		t.Fatal("edit did not finish")
 	}
 	if err := tt.Click("#next"); err != nil {
 		t.Fatal(err)
 	}
-	if a.activeTag != "next" || !tt.HasText("清除标签筛选 #next") {
-		t.Fatalf("tag filter=%q texts=%q", a.activeTag, tt.Texts())
+	if a.view.tag.Peek() != "next" || !tt.HasText("清除标签筛选 #next") {
+		t.Fatalf("tag filter=%q texts=%q", a.view.tag.Peek(), tt.Texts())
 	}
 	if err := tt.Click("清除标签筛选 #next"); err != nil {
 		t.Fatal(err)
 	}
-	if a.activeTag != "" {
+	if a.view.tag.Peek() != "" {
 		t.Fatal("filter did not clear")
 	}
 	if err := tt.RightClick("改后的报告"); err != nil {
@@ -179,7 +220,7 @@ func TestBreakPromptAndIcons(t *testing.T) {
 	}
 	a, _ := newPanelTestApp(t)
 	a.pomodoro.Start(5)
-	tt := ui.NewTester(a.breakPromptView, 320, 280)
+	tt := newPromptTester(t, a, 280)
 	if !tt.HasText("专注结束") || !tt.HasText("开始休息") || !tt.HasText("跳过") {
 		t.Fatalf("break prompt texts = %q", tt.Texts())
 	}
@@ -191,7 +232,7 @@ func TestBreakPromptSaysTheStreakAndFitsTheTipToIt(t *testing.T) {
 	defer a.pomodoro.Stop()
 	a.pomodoro.Start(30)
 	finishCountdown(a.pomodoro)
-	tt := ui.NewTester(a.breakPromptView, 320, 280)
+	tt := newPromptTester(t, a, 280)
 	if tt.HasText("已经连续专注 30 分钟，中间没有休息") || !tt.HasText("上个厕所，倒杯水，走一走。") {
 		t.Fatalf("first prompt = %q", tt.Texts())
 	}
@@ -200,7 +241,7 @@ func TestBreakPromptSaysTheStreakAndFitsTheTipToIt(t *testing.T) {
 	finishCountdown(a.pomodoro)
 	a.pomodoro.Skip()
 	finishCountdown(a.pomodoro)
-	tt = ui.NewTester(a.breakPromptView, 320, 280)
+	tt = newPromptTester(t, a, 280)
 	if !tt.HasText("60 分钟，完成。") || !tt.HasText("已经连续专注 150 分钟，中间没有休息") ||
 		!tt.HasText("太久没休息了，这次别跳过：去爬几层楼梯，再做一组俯卧撑。") {
 		t.Fatalf("prompt after a skipped break = %q", tt.Texts())
@@ -219,7 +260,7 @@ func TestPanelRendersOverVibrancy(t *testing.T) {
 	if !tt.HasText("在材质上的任务") {
 		t.Fatalf("missing task over vibrancy: %q", tt.Texts())
 	}
-	tt.SetSize(panelWidth, 680)
+	tt.Resize(panelWidth, 680)
 	for _, label := range []string{"添加待办", "打开文件", "退出 Hibi"} {
 		r, ok := tt.Find(label)
 		if !ok {
@@ -245,15 +286,19 @@ func TestPanelKeyboardDrivesTheList(t *testing.T) {
 		t.Fatal(err)
 	}
 	selected := func() string {
-		for _, task := range a.visibleTasks(a.store.Snapshot()) {
-			if task.tier == a.selTier && task.item.ID == a.selID {
+		for _, task := range a.visibleTasks() {
+			if task.item.ID == a.view.selected.Peek() {
 				return task.item.Text
 			}
 		}
 		return ""
 	}
+	selectedTier := func() todo.Tier {
+		task, _ := a.task(a.view.selected.Peek())
+		return task.tier
+	}
 	item := func(text string) todo.Item {
-		for _, task := range a.visibleTasks(a.store.Snapshot()) {
+		for _, task := range a.visibleTasks() {
 			if task.item.Text == text {
 				return task.item
 			}
@@ -263,8 +308,8 @@ func TestPanelKeyboardDrivesTheList(t *testing.T) {
 	}
 
 	tt.Key(0, ui.KeyDown) // from the field to the first task
-	if got := selected(); got != "甲" || !a.listFocused {
-		t.Fatalf("down from field selected %q focused=%v", got, a.listFocused)
+	if got := selected(); got != "甲" || !a.view.list.FocusWithin() {
+		t.Fatalf("down from field selected %q focused=%v", got, a.view.list.FocusWithin())
 	}
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyDown)
@@ -273,8 +318,8 @@ func TestPanelKeyboardDrivesTheList(t *testing.T) {
 		t.Fatalf("selected %q, want 本周的", got)
 	}
 	tt.Key(0, ui.KeyDown) // past the end: back to the field
-	if a.selID != 0 || !tt.Focused("添加待办") {
-		t.Fatalf("past the end selID=%d", a.selID)
+	if a.view.selected.Peek() != 0 || !tt.Focused("添加待办") {
+		t.Fatalf("past the end selID=%d", a.view.selected.Peek())
 	}
 	tt.Key(0, ui.KeyUp) // from the field to the last task
 	tt.Key(0, ui.KeyUp)
@@ -283,16 +328,16 @@ func TestPanelKeyboardDrivesTheList(t *testing.T) {
 	}
 
 	tt.Key(ui.Cmd, ui.KeyDown) // to the three-day section, still selected
-	if a.selTier != todo.ThreeDay || selected() != "丙" || !slices.ContainsFunc(a.store.Snapshot().ThreeDayItems, func(i todo.Item) bool { return i.Text == "丙" }) {
-		t.Fatalf("cmd-down: tier=%v selected=%q", a.selTier, selected())
+	if selectedTier() != todo.ThreeDay || selected() != "丙" || !slices.ContainsFunc(a.store.Snapshot().ThreeDayItems, func(i todo.Item) bool { return i.Text == "丙" }) {
+		t.Fatalf("cmd-down: tier=%v selected=%q", selectedTier(), selected())
 	}
 	tt.Key(ui.Cmd, ui.KeyUp) // and back to today
-	if a.selTier != todo.Today || selected() != "丙" {
-		t.Fatalf("cmd-up: tier=%v selected=%q", a.selTier, selected())
+	if selectedTier() != todo.Today || selected() != "丙" {
+		t.Fatalf("cmd-up: tier=%v selected=%q", selectedTier(), selected())
 	}
 	tt.Key(ui.Cmd, ui.KeyUp) // today is the top section: nothing to do
-	if a.selTier != todo.Today || selected() != "丙" {
-		t.Fatalf("cmd-up at top: tier=%v selected=%q", a.selTier, selected())
+	if selectedTier() != todo.Today || selected() != "丙" {
+		t.Fatalf("cmd-up at top: tier=%v selected=%q", selectedTier(), selected())
 	}
 
 	tt.Key(0, ui.Key1)
@@ -311,14 +356,14 @@ func TestPanelKeyboardDrivesTheList(t *testing.T) {
 	a.pomodoro.Stop()
 
 	tt.Key(0, ui.KeyEnter) // edit in place
-	if a.editingID != item("丙").ID {
-		t.Fatalf("enter did not edit: editingID=%d", a.editingID)
+	if a.view.editing.Peek() != item("丙").ID {
+		t.Fatalf("enter did not edit: editingID=%d", a.view.editing.Peek())
 	}
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("丙改")
 	tt.Key(0, ui.KeyEnter)
-	if a.editingID != 0 || selected() != "丙改" || !a.listFocused {
-		t.Fatalf("after edit: editing=%d selected=%q focused=%v", a.editingID, selected(), a.listFocused)
+	if a.view.editing.Peek() != 0 || selected() != "丙改" || !a.view.list.FocusWithin() {
+		t.Fatalf("after edit: editing=%d selected=%q focused=%v", a.view.editing.Peek(), selected(), a.view.list.FocusWithin())
 	}
 
 	tt.Key(ui.Cmd, ui.KeyBackspace)
@@ -326,8 +371,8 @@ func TestPanelKeyboardDrivesTheList(t *testing.T) {
 		t.Fatalf("delete left %d today, selected %q", got, selected())
 	}
 	tt.Key(0, ui.KeyEscape)
-	if a.selID != 0 || !tt.Focused("添加待办") {
-		t.Fatalf("escape selID=%d", a.selID)
+	if a.view.selected.Peek() != 0 || !tt.Focused("添加待办") {
+		t.Fatalf("escape selID=%d", a.view.selected.Peek())
 	}
 }
 
@@ -342,12 +387,12 @@ func TestPanelClickSelectsTheRow(t *testing.T) {
 	if err := tt.Click("第二"); err != nil {
 		t.Fatal(err)
 	}
-	if want := a.store.Snapshot().TodayItems[1].ID; a.selID != want || !a.listFocused {
-		t.Fatalf("click selected %d focused=%v, want %d", a.selID, a.listFocused, want)
+	if want := a.store.Snapshot().TodayItems[1].ID; a.view.selected.Peek() != want || !a.view.list.FocusWithin() {
+		t.Fatalf("click selected %d focused=%v, want %d", a.view.selected.Peek(), a.view.list.FocusWithin(), want)
 	}
 	tt.Key(0, ui.KeyUp)
-	if want := a.store.Snapshot().TodayItems[0].ID; a.selID != want {
-		t.Fatalf("up after click selected %d, want %d", a.selID, want)
+	if want := a.store.Snapshot().TodayItems[0].ID; a.view.selected.Peek() != want {
+		t.Fatalf("up after click selected %d, want %d", a.view.selected.Peek(), want)
 	}
 }
 
@@ -355,9 +400,6 @@ func TestPanelSettingsChangeAutoSense(t *testing.T) {
 	t.Setenv("HOME", t.TempDir()) // settings.json goes here, not into the real one
 	a, tt := newPanelTestApp(t)
 	defer a.stopPresence()
-	a.autoSense = defaultAutoSense()
-	a.awayIndex = slices.Index(awayPresets, a.autoSense.AwayMinutes)
-	a.sitIndex = slices.Index(sitPresets, a.autoSense.SitMinutes)
 	// The title text comes first by that name; its switch ends the row.
 	flip := func(title string) {
 		t.Helper()
@@ -365,7 +407,7 @@ func TestPanelSettingsChangeAutoSense(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s is missing", title)
 		}
-		tt.ClickAt(panelWidth-24, r.Y+r.H/2)
+		tt.ClickAt(ui.Point{X: panelWidth - 24, Y: r.Y + r.H/2})
 	}
 
 	if err := tt.Click("设置"); err != nil {
@@ -448,7 +490,7 @@ func TestPanelEditKeepsTheLayout(t *testing.T) {
 		if err := tt.ChooseMenuItem("编辑"); err != nil {
 			t.Fatal(err)
 		}
-		if a.editingID == 0 {
+		if a.view.editing.Peek() == 0 {
 			t.Fatal("edit did not start")
 		}
 		if during, _ := tt.Find(next); during != before {
@@ -460,11 +502,11 @@ func TestPanelEditKeepsTheLayout(t *testing.T) {
 	edit(long, "下一项任务")
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("第一行\n第二行")
-	if a.editingID == 0 {
+	if a.view.editing.Peek() == 0 {
 		t.Fatal("Enter in the typed text ended the edit")
 	}
 	tt.Key(0, ui.KeyEnter)
-	if a.editingID != 0 {
+	if a.view.editing.Peek() != 0 {
 		t.Fatal("Enter did not save")
 	}
 	if got := todayTexts(a)[2]; got != "第一行 第二行" {
@@ -478,8 +520,8 @@ func TestPanelEditKeepsTheLayout(t *testing.T) {
 	}
 	tt.Type("不要")
 	tt.Key(0, ui.KeyEscape)
-	if a.editingID != 0 || todayTexts(a)[2] != "第一行 第二行" {
-		t.Fatalf("Escape did not cancel: editing=%d text=%q", a.editingID, todayTexts(a)[2])
+	if a.view.editing.Peek() != 0 || todayTexts(a)[2] != "第一行 第二行" {
+		t.Fatalf("Escape did not cancel: editing=%d text=%q", a.view.editing.Peek(), todayTexts(a)[2])
 	}
 }
 
@@ -538,8 +580,8 @@ func TestPanelHeaderKeepsItsHeight(t *testing.T) {
 func TestHelpNamesThisSystemsKeys(t *testing.T) {
 	a, tt := newPanelTestApp(t)
 	a.hotkey = "Ctrl+Alt+H"
-	a.showHelp = true
-	tt.SetSize(panelWidth, 680)
+	a.view.showHelp.Set(true)
+	tt.Resize(panelWidth, 680)
 	keys := keysFor(runtime.GOOS)
 	for _, line := range []string{
 		locales.Help1(hotkeyLabel("Ctrl+Alt+H", runtime.GOOS)),
@@ -555,8 +597,10 @@ func TestHelpNamesThisSystemsKeys(t *testing.T) {
 		t.Errorf("help does not say where the todos are: %q", tt.Texts())
 	}
 	a.hotkey = ""
-	if err := tt.Click("添加待办"); err != nil { // redraw
-		t.Fatal(err)
+	for range 2 { // closed and opened again
+		if err := tt.Click("使用帮助"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if slices.ContainsFunc(tt.Texts(), func(s string) bool { return strings.Contains(s, "在任何应用里打开 Hibi") }) {
 		t.Errorf("help names a shortcut that is off")
@@ -566,23 +610,23 @@ func TestHelpNamesThisSystemsKeys(t *testing.T) {
 // The settings as Windows shows them: no switch for videos and calls, which
 // it cannot notice, and one for opening at login, all within reach.
 func TestSettingsOnWindows(t *testing.T) {
-	defer func(activity, login bool) { activitySupported, loginSwitch = activity, login }(activitySupported, loginSwitch)
-	activitySupported, loginSwitch = false, true
+	defer func(activity, login bool, open func() bool) {
+		activitySupported, loginSwitch, openAtLogin = activity, login, open
+	}(activitySupported, loginSwitch, openAtLogin)
+	activitySupported, loginSwitch, openAtLogin = false, true, func() bool { return true }
 	a, tt := newPanelTestApp(t)
-	a.autoSense = defaultAutoSense()
 	if a.autoSense.ActivityAware {
 		t.Fatal("activity awareness is on where it is not supported")
 	}
-	a.openAtLogin = true
-	a.showSettings = true
-	tt.SetSize(panelWidth, 680)
+	a.view.showSettings.Set(true)
+	tt.Resize(panelWidth, 680)
 	if _, ok := tt.Find(locales.ActivityTitle()); ok {
 		t.Errorf("the settings offer %q", locales.ActivityTitle())
 	}
 	if !tt.HasText(locales.AwayNote()) || tt.HasText(locales.AwayNoteActivity()) {
 		t.Errorf("the away note says videos and calls keep you present: %q", tt.Texts())
 	}
-	tt.Scroll(panelWidth/2, 300, 0, 2000)
+	tt.Scroll(ui.Point{X: panelWidth / 2, Y: 300}, 0, 2000)
 	for _, label := range []string{locales.StartupHeading(), locales.OpenAtLoginTitle(), locales.OpenAtLoginNote(), "简体中文", "退出 Hibi"} {
 		r, ok := tt.Find(label)
 		if !ok || r.Y < 0 || r.Y+r.H > 676 {
@@ -635,7 +679,7 @@ func TestDeleteOffersUndo(t *testing.T) {
 	if err := tt.Click("切换 甲"); err != nil {
 		t.Fatal(err)
 	}
-	if tt.HasText("撤销") || a.undo != nil {
+	if tt.HasText("撤销") || a.view.undo.Peek() != nil {
 		t.Fatalf("the offer outlived the next change: %q", tt.Texts())
 	}
 }
@@ -697,15 +741,14 @@ func TestReminderNote(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, tt := newPanelTestApp(t)
-	a.autoSense = defaultAutoSense()
-	a.showSettings = true
-	tt.SetSize(panelWidth, 680)
-	tt.Scroll(panelWidth/2, 300, 0, 2000)
+	a.view.showSettings.Set(true)
+	tt.Resize(panelWidth, 680)
+	tt.Scroll(ui.Point{X: panelWidth / 2, Y: 300}, 0, 2000)
 	r, ok := tt.Find(locales.NoteTitle())
 	if !ok {
 		t.Fatal("the settings have no field for the note")
 	}
-	tt.ClickAt(panelWidth/2, r.Y+r.H+20) // the field is below its title
+	tt.ClickAt(ui.Point{X: panelWidth / 2, Y: r.Y + r.H + 20}) // the field is below its title
 	const note = "注意提肛3组20秒"
 	tt.Type(note + " ")
 	if got := loadPreferences(); got.ReminderNote != note || got.FocusMinutes != 30 || got.Hotkey != "off" {
@@ -725,7 +768,7 @@ func TestReminderNote(t *testing.T) {
 		a.pomodoro.sessionFocusMinutes = 30
 		a.pomodoro.streak = 160 * 60 // the streak's line and the longest tip
 		height := promptHeight(text)
-		prompt := ui.NewTester(a.breakPromptView, promptWidth, height)
+		prompt := newPromptTester(t, a, float32(height))
 		if !prompt.HasText(text) {
 			t.Fatalf("break prompt = %q", prompt.Texts())
 		}
@@ -735,5 +778,26 @@ func TestReminderNote(t *testing.T) {
 		if title.Y-64 < 16 || rest.Y+rest.H > float32(height)-16-40 {
 			t.Errorf("the prompt does not fit: title %+v, rest %+v, height %d", title, rest, height)
 		}
+	}
+}
+
+// An edit still open as the panel closes is saved, as when the user clicks
+// elsewhere in the panel.
+func TestPanelCloseSavesEdit(t *testing.T) {
+	a, tt := newPanelTestApp(t)
+	if err := a.store.Add("买牛奶", todo.Today); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	a.beginEdit(a.store.Snapshot().TodayItems[0].ID)
+	tt.Frame()
+	tt.Type("两盒")
+	a.panelShown.Store(false)
+	a.resetPanelState()
+	if got := a.store.Snapshot().TodayItems[0].Text; got != "买牛奶两盒" {
+		t.Errorf("text = %q", got)
+	}
+	if a.editingActive.Load() {
+		t.Error("the edit goes on in the closed panel")
 	}
 }

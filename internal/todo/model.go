@@ -34,7 +34,8 @@ const (
 var nextItemID atomic.Uint64
 
 // Item is one Markdown task. ID is deliberately session-local: the file format
-// stays plain Markdown and parsing a genuine external edit mints fresh IDs.
+// stays plain Markdown, and a task read from an external edit keeps its ID by
+// its text (Data.keepIDs).
 type Item struct {
 	ID           uint64
 	Text         string
@@ -114,6 +115,48 @@ func (d Data) SameContent(other Data) bool {
 	}
 	return same(d.TodayItems, other.TodayItems) &&
 		same(d.ThreeDayItems, other.ThreeDayItems) && same(d.WeekItems, other.WeekItems)
+}
+
+// Same reports whether two snapshots hold the same tasks, by their IDs, with
+// the same content.
+func (d Data) Same(other Data) bool {
+	ids := func(a, b []Item) bool {
+		return slices.EqualFunc(a, b, func(a, b Item) bool { return a.ID == b.ID })
+	}
+	return d.SameContent(other) && ids(d.TodayItems, other.TodayItems) &&
+		ids(d.ThreeDayItems, other.ThreeDayItems) && ids(d.WeekItems, other.WeekItems)
+}
+
+// keepIDs gives the tasks of d, read from the file, the IDs of the same tasks
+// in old, so that an edit of the file leaves the others who they were: the
+// one being timed, the one selected. A task is the same by its text, first in
+// its own tier, then in the others, as one the edit moved.
+func (d *Data) keepIDs(old Data) {
+	tiers := []Tier{Today, ThreeDay, Week}
+	taken := map[uint64]bool{}
+	kept := map[*Item]bool{}
+	match := func(to, from Tier) {
+		for i := range *d.Items(to) {
+			item := &(*d.Items(to))[i]
+			if kept[item] {
+				continue
+			}
+			for _, was := range *old.Items(from) {
+				if was.Text == item.Text && !taken[was.ID] {
+					item.ID, taken[was.ID], kept[item] = was.ID, true, true
+					break
+				}
+			}
+		}
+	}
+	for _, tier := range tiers {
+		match(tier, tier)
+	}
+	for _, to := range tiers {
+		for _, from := range tiers {
+			match(to, from)
+		}
+	}
 }
 
 func (d *Data) Items(tier Tier) *[]Item {

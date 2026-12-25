@@ -44,6 +44,7 @@ func TestPanelClaudeSessions(t *testing.T) {
 	since := func(d time.Duration) time.Time { return now.Add(-d) }
 	set := func(sessions ...claude.Session) {
 		a.claudeSessions.Store(&sessions)
+		a.syncSoon()
 		tt.Frame()
 	}
 	asking := claude.Session{ID: "a", Title: "要闻热度物化视图", Dir: "bi-statistics-server", State: claude.Asking, Since: since(4 * time.Hour),
@@ -74,7 +75,7 @@ func TestPanelClaudeSessions(t *testing.T) {
 		t.Fatalf("lists what does not wait: %q", tt.Texts())
 	}
 	r, _ := tt.Find(asking.Title)
-	tt.Move(r.X+4, r.Y+4)
+	tt.MoveTo(ui.Point{X: r.X + 4, Y: r.Y + 4})
 	savePNG(t, tt, "HIBI_CLAUDE_OPEN_PNG")
 	if err := tt.Click(locales.ClaudeHide()); err != nil {
 		t.Fatal(err)
@@ -90,13 +91,13 @@ func TestPanelClaudeSessions(t *testing.T) {
 	}
 
 	// Sessions that only run have no list: the line opens nothing.
-	a.showClaude = false
+	a.view.showClaude.Set(false)
 	set(running)
 	r, ok := tt.Find("1 个在跑")
 	if !ok {
 		t.Fatalf("texts=%q", tt.Texts())
 	}
-	if tt.ClickAt(r.X+4, r.Y+4); a.showClaude {
+	if tt.ClickAt(ui.Point{X: r.X + 4, Y: r.Y + 4}); a.view.showClaude.Peek() {
 		t.Fatal("the line opens an empty list")
 	}
 	savePNG(t, tt, "HIBI_CLAUDE_RUN_PNG")

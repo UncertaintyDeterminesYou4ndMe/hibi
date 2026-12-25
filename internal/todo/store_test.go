@@ -287,3 +287,42 @@ func TestCreditFindsTask(t *testing.T) {
 		t.Fatalf("data=%#v", data)
 	}
 }
+
+// An edit of the file outside Hibi leaves the other tasks who they were: the
+// panel keeps their rows, and the timer the task it times.
+func TestReloadKeepsTaskIDs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todos.md")
+	store, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"甲", "乙", "乙", "丙"} {
+		if err := store.Add(text, Today); err != nil {
+			t.Fatal(err)
+		}
+	}
+	was := store.Snapshot().TodayItems
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 甲 is renamed, and 丙 is done.
+	edited := strings.Replace(string(raw), "甲", "丁", 1)
+	edited = strings.Replace(edited, "- [ ] 丙", "- [x] 丙", 1)
+	if err := os.WriteFile(path, []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Reload(); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[uint64]bool{}
+	for i, item := range store.Snapshot().TodayItems {
+		if seen[item.ID] {
+			t.Errorf("two tasks have the ID %d", item.ID)
+		}
+		seen[item.ID] = true
+		if same := item.ID == was[i].ID; same != (item.Text != "丁") {
+			t.Errorf("%q: kept its ID = %v", item.Text, same)
+		}
+	}
+}

@@ -4,11 +4,12 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // relativeLuminance follows WCAG 2.x for an opaque sRGB color.
-func relativeLuminance(c ui.Color) float64 {
+func relativeLuminance(c s.Color) float64 {
 	channel := func(v uint8) float64 {
 		s := float64(v) / 255
 		if s <= 0.03928 {
@@ -19,7 +20,7 @@ func relativeLuminance(c ui.Color) float64 {
 	return 0.2126*channel(c.R) + 0.7152*channel(c.G) + 0.0722*channel(c.B)
 }
 
-func contrastRatio(a, b ui.Color) float64 {
+func contrastRatio(a, b s.Color) float64 {
 	la, lb := relativeLuminance(a), relativeLuminance(b)
 	if la < lb {
 		la, lb = lb, la
@@ -37,23 +38,23 @@ func TestPaletteMeetsWCAGContrast(t *testing.T) {
 	modes := []struct {
 		name        string
 		p           palette
-		materialEnd ui.Color
+		materialEnd s.Color
 	}{
-		{"light", lightPalette, ui.Hex("#E5E5E5")},
-		{"dark", darkPalette, ui.Hex("#3A3A3A")},
+		{"light", lightPalette, s.Hex("#E5E5E5")},
+		{"dark", darkPalette, s.Hex("#3A3A3A")},
 	}
 	for _, m := range modes {
 		p := m.p
-		backgrounds := map[string]ui.Color{}
-		for base, color := range map[string]ui.Color{"paper": p.Paper, "material bound": m.materialEnd} {
+		backgrounds := map[string]s.Color{}
+		for base, color := range map[string]s.Color{"paper": p.Paper, "material bound": m.materialEnd} {
 			backgrounds[base] = color
 			backgrounds["hovered row on "+base] = p.Hover.Over(color)
 			backgrounds["selected row on "+base] = p.Selected.Over(color)
 		}
-		text := map[string]ui.Color{"Ink": p.Ink, "Muted": p.Muted}
-		graphics := map[string]ui.Color{"Faint (circle, plus)": p.Faint}
+		text := map[string]s.Color{"Ink": p.Ink, "Muted": p.Muted}
+		graphics := map[string]s.Color{"Faint (circle, plus)": p.Faint}
 		for q := 1; q <= 4; q++ {
-			graphics["quadrant "+string(rune('0'+q))] = quadrantColor(q, p)
+			graphics["quadrant "+string(rune('0'+q))] = p.quadrantColor(q)
 		}
 		for bgName, bg := range backgrounds {
 			for name, c := range text {
@@ -76,7 +77,7 @@ func TestPaletteMeetsWCAGContrast(t *testing.T) {
 			t.Errorf("%s: paper on Faint is %.2f:1, want 3:1", m.name, r)
 		}
 		// A switch's white knob on the track of one that is on.
-		if r := contrastRatio(ui.Hex("#FFFFFF"), p.On); r < 3 {
+		if r := contrastRatio(s.Hex("#FFFFFF"), p.On); r < 3 {
 			t.Errorf("%s: the knob on a switch that is on is %.2f:1, want 3:1", m.name, r)
 		}
 	}
@@ -86,19 +87,20 @@ func TestPaletteMeetsWCAGContrast(t *testing.T) {
 // vanish into the fill of the row being edited.
 func TestSelectionKeepsTheSystemHighlight(t *testing.T) {
 	for _, dark := range []bool{false, true} {
-		var selection, system ui.Color
-		var p palette
-		tt := ui.NewTester(func(c *ui.Context) {
-			system = c.Theme().Selection
-			p = applyPalette(c)
-			selection = c.Theme().Selection
-		}, 100, 100)
-		tt.SetDark(dark)
-		tt.Frame()
+		p, theme := lightPalette, func(show func()) s.Color {
+			var c *ui.Context
+			tt := ui.NewTesterWith(func() { c = ui.Current(); show() }, 100, 100, ui.TesterOptions{Dark: dark})
+			defer tt.Close()
+			return c.Theme().Selection
+		}
+		if dark {
+			p = darkPalette
+		}
+		system, selection := theme(func() {}), theme(applyTheme)
 		if selection != system {
 			t.Errorf("dark=%v: selection %v, the system's %v", dark, selection, system)
 		}
-		for _, fill := range []ui.Color{p.Paper, p.Surface, p.Soft, p.Hover.Over(p.Paper), p.Selected.Over(p.Paper)} {
+		for _, fill := range []s.Color{p.Paper, p.Surface, p.Soft, p.Hover.Over(p.Paper), p.Selected.Over(p.Paper)} {
 			if selection == fill {
 				t.Errorf("dark=%v: selection is a row fill %v", dark, fill)
 			}

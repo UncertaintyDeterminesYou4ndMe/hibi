@@ -64,9 +64,9 @@ type app struct {
 
 	quitting   atomic.Bool
 	panelShown atomic.Bool
-	// panelDrawn tells that a frame of the panel was built while it showed
-	// (drawWhenShown).
-	panelDrawn    atomic.Bool
+	// panelPost runs a function on the main thread, in the panel's view
+	// (syncSoon); nil before the panel first shows.
+	panelPost     atomic.Pointer[func(func())]
 	editingActive atomic.Bool
 	reloadPending atomic.Bool
 	watchCancel   context.CancelFunc
@@ -87,46 +87,14 @@ type app struct {
 	presenceCancel context.CancelFunc
 	presence       *presenceMonitor
 
-	// View state is touched by MyGo's main thread.
-	quickAdd       string
-	quickAddHandle ui.Handle
-	activeTag      string
-	showHelp       bool
-	showSettings   bool
-	// autoSense, awayIndex (into awayPresets) and sitIndex (into sitPresets)
-	// back the settings view's
-	// controls, which write them between frames.
+	// The rest is touched by MyGo's main thread only.
+	view      *panelState
 	autoSense autoSense
-	awayIndex int
-	sitIndex  int
-	// noteText backs the settings' field for the user's own line in the
-	// reminders; note is the line as the reminders show it, trimmed, read
-	// off the UI goroutine too (setNote, reminderNote).
-	noteText     string
-	note         atomic.Value
-	editingID    uint64
-	editingTier  todo.Tier
-	editText     string
-	editHandle   ui.Handle
-	editFocused  bool
-	editStarting bool
-	editSubmit   bool // Enter was pressed in the edit
+	// note is the user's own line in the reminders, read off the UI
+	// goroutine too (setNote, reminderNote).
+	note atomic.Value
 	// hotkey is the global shortcut registered, "" with none (registerHotkey).
 	hotkey string
-	// openAtLogin backs the settings' switch (loginSwitch).
-	openAtLogin bool
-	// undo is the task deleted last, while the status line offers to bring
-	// it back (deleteTask).
-	undo *undoDelete
-	// The keyboard's selection in the task list (listKeys); selID 0 is none.
-	listHandle  ui.Handle
-	listFocused bool
-	selTier     todo.Tier
-	selID       uint64
-	selScroll   bool
-	// dropSections is where the frame's rows are, for the task dragged over
-	// them (dropTasks).
-	dropSections []dropSection
 
 	// The open Claude Code sessions as last read (watchClaude); claudeRun
 	// counts the panel's openings. claudeHidden is the state (its Since) in
@@ -134,11 +102,10 @@ type app struct {
 	claudeSessions atomic.Pointer[[]claude.Session]
 	claudeRun      atomic.Uint64
 	claudeHidden   map[string]time.Time
-	showClaude     bool
 }
 
 func newApp(store *todo.Store) *app {
-	a := &app{store: store}
+	a := &app{store: store, view: newPanelState()}
 	if dir, err := configDir(); err == nil {
 		a.focusLog = openFocusLog(filepath.Join(dir, "focus.json"))
 	}
@@ -174,8 +141,8 @@ func (a *app) ready() {
 			tray.PopUpMenu()
 		})
 	}
-	// The panel and the prompt say their texts anew each frame; the menu
-	// bar and the Linux menu were set once.
+	// The panel and the prompt follow the language themselves; the menu bar
+	// and the Linux menu were set once.
 	mygo.App.OnLocaleChanged(func(string) {
 		if runtime.GOOS == "linux" {
 			tray.SetMenu(a.trayMenu())
@@ -237,19 +204,19 @@ func (a *app) openAtLoginByDefault() {
 	}
 }
 
-// setOpenAtLogin applies the settings' switch and keeps the choice. Main
-// thread.
-func (a *app) setOpenAtLogin(open bool) {
+// setOpenAtLogin applies the settings' switch and keeps the choice. It
+// reports whether the system took it. Main thread.
+func (a *app) setOpenAtLogin(open bool) bool {
 	if err := mygo.App.SetOpenAtLogin(open); err != nil {
-		a.openAtLogin = mygo.App.OpenAtLogin()
 		a.setStatus(locales.StatusLoginFailed(err.Error()))
-		return
+		return false
 	}
 	prefs := loadPreferences()
 	prefs.OpenAtLogin = &open
 	if err := savePreferences(prefs); err != nil {
 		a.setStatus(locales.StatusSettingsNotSaved(err.Error()))
 	}
+	return true
 }
 
 // startPresence starts the timer automatically when the user is at the
@@ -268,8 +235,6 @@ func (a *app) startPresence() {
 func (a *app) applyAutoSense(s autoSense) {
 	a.autoSense = s
 	a.activityAware.Store(s.ActivityAware)
-	a.awayIndex = slices.Index(awayPresets, s.AwayMinutes)
-	a.sitIndex = slices.Index(sitPresets, s.SitMinutes)
 	a.pomodoro.SetAutoSense(s)
 	a.presenceMu.Lock()
 	defer a.presenceMu.Unlock()
@@ -315,10 +280,7 @@ func (a *app) setAutoSense(s autoSense) {
 }
 
 // setNote sets the user's own line in the reminders.
-func (a *app) setNote(text string) {
-	a.noteText = text
-	a.note.Store(strings.TrimSpace(text))
-}
+func (a *app) setNote(text string) { a.note.Store(strings.TrimSpace(text)) }
 
 // reminderNote is the user's own line in the reminders, "" with none.
 func (a *app) reminderNote() string {
@@ -327,8 +289,8 @@ func (a *app) reminderNote() string {
 }
 
 // saveNote applies the settings' field and keeps it. Main thread.
-func (a *app) saveNote() {
-	a.setNote(a.noteText)
+func (a *app) saveNote(text string) {
+	a.setNote(text)
 	prefs := loadPreferences()
 	prefs.ReminderNote = a.reminderNote()
 	if err := savePreferences(prefs); err != nil {
@@ -461,32 +423,13 @@ func (a *app) showPanel() {
 	}
 	a.pomodoro.SetFineTicks(true) // the panel shows the seconds
 	a.panelShown.Store(true)
-	a.panelDrawn.Store(false)
+	a.sync() // it did not while the panel was hidden
 	panel.Show()
 	// A popover's window exists once it shows. Floating keeps it above
 	// ordinary windows without taking the input method's popup level.
 	panel.SetAlwaysOnTop(true)
-	a.quickAddHandle.Focus()
-	go a.drawWhenShown(panel)
+	a.view.field.Focus()
 	go a.watchClaude(a.claudeRun.Add(1))
-}
-
-// drawWhenShown asks the panel for a frame every refresh until one builds
-// while the panel shows, for a second at most. MyGo builds no frame for a
-// window out of sight: it holds the frame until the system says that the
-// window shows again. It hears that for its own windows, but not for the
-// window a popover makes as it opens. So the panel opened with the frame
-// it last showed, with the time of then, until the timer's next tick
-// asked for a frame, up to a second later. Reported as egoist/mygo#2053:
-// once MyGo draws a popover's held frame as it shows, this can go.
-func (a *app) drawWhenShown(panel *mygo.Window) {
-	for range 60 {
-		time.Sleep(16 * time.Millisecond)
-		if a.panelDrawn.Load() || !a.panelShown.Load() {
-			return
-		}
-		panel.Invalidate()
-	}
 }
 
 // newPanel creates the panel, hidden. Hibi makes one and shows it again
@@ -561,16 +504,16 @@ func (a *app) panelHidden() {
 // resetPanelState ends what the shown panel had going: an edit, a
 // selection and the timer's per-second ticks.
 func (a *app) resetPanelState() {
-	a.editingActive.Store(false)
-	a.editingID = 0
-	a.clearSelection()
-	if a.undo != nil {
-		if a.statusText() == a.undo.status {
+	a.finishEdit(true) // a click elsewhere in the panel saves it, too
+	v := a.view
+	v.selected.Set(0)
+	if undo := v.undo.Peek(); undo != nil {
+		if a.statusText() == undo.status {
 			a.setStatus("")
 		}
-		a.undo = nil
+		v.undo.Set(nil)
 	}
-	a.showClaude = false
+	v.showClaude.Set(false)
 	a.pomodoro.SetFineTicks(false)
 }
 
@@ -580,13 +523,11 @@ func (a *app) closePanel() {
 	}
 }
 
-// TimerChanged also handles store changes. MyGo hops window/tray updates to
-// the main thread, so ticker and watcher goroutines may call it directly.
+// TimerChanged also handles store changes. The tray and syncSoon hop to the
+// main thread, so ticker and watcher goroutines may call it directly.
 func (a *app) TimerChanged() {
 	a.refreshTray()
-	if panel := a.currentPanel(); panel != nil && a.panelShown.Load() {
-		panel.Update(func() {})
-	}
+	a.syncSoon()
 }
 
 // refreshTray brings the menu bar title, icon and tooltip up to date. The
@@ -732,7 +673,7 @@ func (a *app) statusText() string {
 // perform reports the outcome of a change made in the panel. Any change
 // ends the offer to undo a delete. Main thread only.
 func (a *app) perform(err error) {
-	a.undo = nil
+	a.view.undo.Set(nil)
 	if errors.Is(err, todo.ErrEmptyText) {
 		a.setStatus(locales.ErrEmptyText())
 	} else if err != nil {
@@ -740,6 +681,7 @@ func (a *app) perform(err error) {
 	} else {
 		a.setStatus("")
 	}
+	a.sync()
 }
 
 func (a *app) openTodoFile() {

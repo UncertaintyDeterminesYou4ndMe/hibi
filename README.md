@@ -36,7 +36,7 @@ The app is written in **Go** with [MyGo](https://github.com/egoist/mygo) native 
 
 ## Build from source
 
-Requires **Go 1.27.3+**. MyGo is pinned to `v0.8.3` in `go.mod`; Go downloads the module dependencies automatically. On macOS, MyGo assembles and ad-hoc signs the app bundle — no Xcode project or frontend package manager.
+Requires **Go 1.27.3+**. MyGo is pinned to `v1.0.0-beta.16` in `go.mod`; Go downloads the module dependencies automatically. On macOS, MyGo assembles and ad-hoc signs the app bundle — no Xcode project or frontend package manager.
 
 ```bash
 bash build.sh
@@ -217,7 +217,9 @@ Tests use temp directories, never your real `~/todos.md`. They cover parsing/ser
 ## Source layout
 
 - `main.go`, `app.go` — process lifecycle, tray/flyout, file watching and desktop integration
-- `panel.go` — MyGo native panel, task rows, context menus and break prompt
+- `panel.go` — MyGo native panel: its state in signals, the header and timer, quick add, toolbar and help
+- `tasks.go`, `reorder.go` — the task list, its rows, keyboard, context menus and in-place edit; reordering by dragging
+- `settings.go`, `prompt.go` — the settings view and the break prompt
 - `design.go` — light/dark palettes and shared monochrome components (`design_test.go` checks their contrast)
 - `memory_darwin.go` — hands malloc's free memory back to the system after the panel closes
 - `icons.go` — custom 24×24 SVG icon set

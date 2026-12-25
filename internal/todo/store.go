@@ -77,6 +77,7 @@ func (s *Store) Reload() error {
 	s.mu.Lock()
 	changed := !fresh.SameContent(s.data)
 	if changed {
+		fresh.keepIDs(s.data)
 		s.data = fresh
 	}
 	s.mu.Unlock()
@@ -238,8 +239,8 @@ func (s *Store) UpdateText(id uint64, raw string, tier Tier) (bool, error) {
 
 // CreditFocusMinutes adds minutes to the task that was timed. It finds the
 // task by ID, in whatever tier it is now, as the user may have moved or
-// renamed it meanwhile. An external edit of the file gives tasks new IDs:
-// then it takes the first task with the same text, from tier first.
+// renamed it meanwhile. An external edit that renames a task gives it a new
+// ID: then it takes the first task with the same text, from tier first.
 func (s *Store) CreditFocusMinutes(id uint64, text string, tier Tier, minutes int) error {
 	if minutes <= 0 {
 		return nil
