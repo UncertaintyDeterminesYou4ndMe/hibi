@@ -386,5 +386,26 @@
       }
     }
   },
-  "claudeHide": "Hide until it does something"
+  "claudeHide": "Hide until it does something",
+  "moves": "Desk exercises",
+  "movesClose": "Close the exercises",
+  "movesToes": "Toes",
+  "movesSqueeze": "Pelvic floor",
+  "movesToesHow": "Keep your heels on the floor. As a bead enters the ring, raise the toes of that foot.",
+  "movesSqueezeHow": "Squeeze as if holding in gas while the bar is in the ring, then let go fully. Keep breathing. Three rounds a day.",
+  "movesReady": "Ready",
+  "movesBothFeet": "Both feet",
+  "movesLeftFoot": "Left foot",
+  "movesRightFoot": "Right foot",
+  "movesHold": "Squeeze",
+  "movesRelax": "Relax",
+  "movesDone": "Done",
+  "movesAgain": "Again",
+  "movesLeftMark": "L",
+  "movesRightMark": "R",
+  "movesHoldMark": "In",
+  "movesHeels": "Heels",
+  "movesHeelsHow": "Keep the balls of your feet on the floor. As a bead enters the ring, raise both heels. It has no end: follow while you work.",
+  "movesHeelsUp": "Both heels",
+  "movesHeelsMark": "Up"
 }

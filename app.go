@@ -61,6 +61,7 @@ type app struct {
 	panel            *mygo.Window
 	prompt           *mygo.Window
 	promptAllowClose *atomic.Bool
+	moves            *mygo.Window // the desk exercises (openMoves)
 
 	quitting   atomic.Bool
 	panelShown atomic.Bool
@@ -90,6 +91,7 @@ type app struct {
 	// The rest is touched by MyGo's main thread only.
 	view      *panelState
 	autoSense autoSense
+	movesDue  bool // the desk exercises open once the panel has hidden
 	// note is the user's own line in the reminders, read off the UI
 	// goroutine too (setNote, reminderNote).
 	note atomic.Value
@@ -165,6 +167,7 @@ func (a *app) trayMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: locales.MenuOpenHibi(), Click: func(*mygo.MenuItem, *mygo.Window) { a.togglePanel() }},
 		{Label: locales.MenuOpenTodos(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openTodoFile() }},
+		{Label: locales.Moves(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openMoves() }},
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
 	})
@@ -481,9 +484,6 @@ func (a *app) panelHidden() {
 	if !a.panelShown.Swap(false) {
 		return
 	}
-	a.panelMu.RLock()
-	prompt := a.prompt
-	a.panelMu.RUnlock()
 	a.resetPanelState()
 	// The panel's frames leave free memory behind in the Go heap and in
 	// malloc; Hibi then idles in the menu bar for hours, so hand it back
@@ -492,11 +492,24 @@ func (a *app) panelHidden() {
 		debug.FreeOSMemory()
 		releaseNativeMemory()
 	})
-	// Showing the panel activated Hibi. Closed by Escape or the shortcut,
-	// it would leave Hibi in front with no window, and the keys typed next
-	// would go nowhere: hiding gives the keyboard back to the app before.
-	// A click elsewhere already moved it; the break prompt must stay.
-	if prompt == nil && !a.quitting.Load() && mygo.App.IsActive() {
+	if a.movesDue {
+		a.movesDue = false
+		a.showMoves()
+		return
+	}
+	a.giveKeyboardBack()
+}
+
+// giveKeyboardBack hides Hibi once its last window closed. Showing the panel
+// activated Hibi. Closed by Escape or the shortcut, it would leave Hibi in
+// front with no window, and the keys typed next would go nowhere: hiding
+// gives the keyboard back to the app before. A click elsewhere already moved
+// it; the break prompt and the desk exercises must stay.
+func (a *app) giveKeyboardBack() {
+	a.panelMu.RLock()
+	open := a.prompt != nil || a.moves != nil
+	a.panelMu.RUnlock()
+	if !open && !a.panelShown.Load() && !a.quitting.Load() && mygo.App.IsActive() {
 		mygo.App.Hide()
 	}
 }

@@ -5,7 +5,7 @@ import "github.com/egoist/mygo/ui"
 // All icons use one 24px grid, a 1.8px stroke and rounded line endings.
 type iconSet struct {
 	play, pause, stop, plus, file, help, quit, timer, check, trash,
-	chevron, chevronRight, cat, catAsleep, close, arrow, sliders *ui.SVG
+	chevron, chevronRight, cat, catAsleep, close, arrow, sliders, moves *ui.SVG
 }
 
 var icons = iconSet{
@@ -29,6 +29,8 @@ var icons = iconSet{
 	close:     svgIcon(`<path d="M6 6l12 12M18 6L6 18"/>`),
 	arrow:     svgIcon(`<path d="M5 12h14M13 6l6 6-6 6"/>`),
 	sliders:   svgIcon(`<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`),
+	// moves is someone seated with the toes raised.
+	moves: svgIcon(`<circle cx="9" cy="5" r="2"/><path d="M8 9.5V15h7v5l4-2M8 11.5h5M4.5 9v10"/>`),
 }
 
 func svgIcon(shapes string) *ui.SVG {

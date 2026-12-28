@@ -1605,3 +1605,255 @@ func ClaudeHide() string {
 func (msgs Messages) ClaudeHide() string {
 	return Catalog.Format(msgs.locale, "claudeHide", nil)
 }
+
+// Moves says "Desk exercises"
+// in the language the app shows.
+func Moves() string {
+	return Catalog.Say("moves", nil)
+}
+
+// Moves says "Desk exercises"
+// in the language of msgs.
+func (msgs Messages) Moves() string {
+	return Catalog.Format(msgs.locale, "moves", nil)
+}
+
+// MovesClose says "Close the exercises"
+// in the language the app shows.
+func MovesClose() string {
+	return Catalog.Say("movesClose", nil)
+}
+
+// MovesClose says "Close the exercises"
+// in the language of msgs.
+func (msgs Messages) MovesClose() string {
+	return Catalog.Format(msgs.locale, "movesClose", nil)
+}
+
+// MovesToes says "Toes"
+// in the language the app shows.
+func MovesToes() string {
+	return Catalog.Say("movesToes", nil)
+}
+
+// MovesToes says "Toes"
+// in the language of msgs.
+func (msgs Messages) MovesToes() string {
+	return Catalog.Format(msgs.locale, "movesToes", nil)
+}
+
+// MovesSqueeze says "Pelvic floor"
+// in the language the app shows.
+func MovesSqueeze() string {
+	return Catalog.Say("movesSqueeze", nil)
+}
+
+// MovesSqueeze says "Pelvic floor"
+// in the language of msgs.
+func (msgs Messages) MovesSqueeze() string {
+	return Catalog.Format(msgs.locale, "movesSqueeze", nil)
+}
+
+// MovesToesHow says "Keep your heels on the floor. As a bead enters the ring, raise the toes of that foot."
+// in the language the app shows.
+func MovesToesHow() string {
+	return Catalog.Say("movesToesHow", nil)
+}
+
+// MovesToesHow says "Keep your heels on the floor. As a bead enters the ring, raise the toes of that foot."
+// in the language of msgs.
+func (msgs Messages) MovesToesHow() string {
+	return Catalog.Format(msgs.locale, "movesToesHow", nil)
+}
+
+// MovesSqueezeHow says "Squeeze as if holding in gas while the bar is in the ring, then let go fully. Keep breathing. Three rounds a day."
+// in the language the app shows.
+func MovesSqueezeHow() string {
+	return Catalog.Say("movesSqueezeHow", nil)
+}
+
+// MovesSqueezeHow says "Squeeze as if holding in gas while the bar is in the ring, then let go fully. Keep breathing. Three rounds a day."
+// in the language of msgs.
+func (msgs Messages) MovesSqueezeHow() string {
+	return Catalog.Format(msgs.locale, "movesSqueezeHow", nil)
+}
+
+// MovesReady says "Ready"
+// in the language the app shows.
+func MovesReady() string {
+	return Catalog.Say("movesReady", nil)
+}
+
+// MovesReady says "Ready"
+// in the language of msgs.
+func (msgs Messages) MovesReady() string {
+	return Catalog.Format(msgs.locale, "movesReady", nil)
+}
+
+// MovesBothFeet says "Both feet"
+// in the language the app shows.
+func MovesBothFeet() string {
+	return Catalog.Say("movesBothFeet", nil)
+}
+
+// MovesBothFeet says "Both feet"
+// in the language of msgs.
+func (msgs Messages) MovesBothFeet() string {
+	return Catalog.Format(msgs.locale, "movesBothFeet", nil)
+}
+
+// MovesLeftFoot says "Left foot"
+// in the language the app shows.
+func MovesLeftFoot() string {
+	return Catalog.Say("movesLeftFoot", nil)
+}
+
+// MovesLeftFoot says "Left foot"
+// in the language of msgs.
+func (msgs Messages) MovesLeftFoot() string {
+	return Catalog.Format(msgs.locale, "movesLeftFoot", nil)
+}
+
+// MovesRightFoot says "Right foot"
+// in the language the app shows.
+func MovesRightFoot() string {
+	return Catalog.Say("movesRightFoot", nil)
+}
+
+// MovesRightFoot says "Right foot"
+// in the language of msgs.
+func (msgs Messages) MovesRightFoot() string {
+	return Catalog.Format(msgs.locale, "movesRightFoot", nil)
+}
+
+// MovesHold says "Squeeze"
+// in the language the app shows.
+func MovesHold() string {
+	return Catalog.Say("movesHold", nil)
+}
+
+// MovesHold says "Squeeze"
+// in the language of msgs.
+func (msgs Messages) MovesHold() string {
+	return Catalog.Format(msgs.locale, "movesHold", nil)
+}
+
+// MovesRelax says "Relax"
+// in the language the app shows.
+func MovesRelax() string {
+	return Catalog.Say("movesRelax", nil)
+}
+
+// MovesRelax says "Relax"
+// in the language of msgs.
+func (msgs Messages) MovesRelax() string {
+	return Catalog.Format(msgs.locale, "movesRelax", nil)
+}
+
+// MovesDone says "Done"
+// in the language the app shows.
+func MovesDone() string {
+	return Catalog.Say("movesDone", nil)
+}
+
+// MovesDone says "Done"
+// in the language of msgs.
+func (msgs Messages) MovesDone() string {
+	return Catalog.Format(msgs.locale, "movesDone", nil)
+}
+
+// MovesAgain says "Again"
+// in the language the app shows.
+func MovesAgain() string {
+	return Catalog.Say("movesAgain", nil)
+}
+
+// MovesAgain says "Again"
+// in the language of msgs.
+func (msgs Messages) MovesAgain() string {
+	return Catalog.Format(msgs.locale, "movesAgain", nil)
+}
+
+// MovesLeftMark says "L"
+// in the language the app shows.
+func MovesLeftMark() string {
+	return Catalog.Say("movesLeftMark", nil)
+}
+
+// MovesLeftMark says "L"
+// in the language of msgs.
+func (msgs Messages) MovesLeftMark() string {
+	return Catalog.Format(msgs.locale, "movesLeftMark", nil)
+}
+
+// MovesRightMark says "R"
+// in the language the app shows.
+func MovesRightMark() string {
+	return Catalog.Say("movesRightMark", nil)
+}
+
+// MovesRightMark says "R"
+// in the language of msgs.
+func (msgs Messages) MovesRightMark() string {
+	return Catalog.Format(msgs.locale, "movesRightMark", nil)
+}
+
+// MovesHoldMark says "In"
+// in the language the app shows.
+func MovesHoldMark() string {
+	return Catalog.Say("movesHoldMark", nil)
+}
+
+// MovesHoldMark says "In"
+// in the language of msgs.
+func (msgs Messages) MovesHoldMark() string {
+	return Catalog.Format(msgs.locale, "movesHoldMark", nil)
+}
+
+// MovesHeels says "Heels"
+// in the language the app shows.
+func MovesHeels() string {
+	return Catalog.Say("movesHeels", nil)
+}
+
+// MovesHeels says "Heels"
+// in the language of msgs.
+func (msgs Messages) MovesHeels() string {
+	return Catalog.Format(msgs.locale, "movesHeels", nil)
+}
+
+// MovesHeelsHow says "Keep the balls of your feet on the floor. As a bead enters the ring, raise both heels. It has no end: follow while yo…"
+// in the language the app shows.
+func MovesHeelsHow() string {
+	return Catalog.Say("movesHeelsHow", nil)
+}
+
+// MovesHeelsHow says "Keep the balls of your feet on the floor. As a bead enters the ring, raise both heels. It has no end: follow while yo…"
+// in the language of msgs.
+func (msgs Messages) MovesHeelsHow() string {
+	return Catalog.Format(msgs.locale, "movesHeelsHow", nil)
+}
+
+// MovesHeelsUp says "Both heels"
+// in the language the app shows.
+func MovesHeelsUp() string {
+	return Catalog.Say("movesHeelsUp", nil)
+}
+
+// MovesHeelsUp says "Both heels"
+// in the language of msgs.
+func (msgs Messages) MovesHeelsUp() string {
+	return Catalog.Format(msgs.locale, "movesHeelsUp", nil)
+}
+
+// MovesHeelsMark says "Up"
+// in the language the app shows.
+func MovesHeelsMark() string {
+	return Catalog.Say("movesHeelsMark", nil)
+}
+
+// MovesHeelsMark says "Up"
+// in the language of msgs.
+func (msgs Messages) MovesHeelsMark() string {
+	return Catalog.Format(msgs.locale, "movesHeelsMark", nil)
+}

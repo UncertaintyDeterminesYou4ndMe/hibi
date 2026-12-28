@@ -460,6 +460,7 @@ func (a *app) toolbarView() {
 			m.Item(locales.CopyPath()).OnClick(func() { mygo.Clipboard.WriteText(a.store.Path()) })
 		})
 		ui.Spacer()
+		iconButton("figure.seated.side", icons.moves, locales.Moves).OnClick(a.openMoves)
 		iconButton("slider.horizontal.3", icons.sliders, locales.Settings).OnClick(func() { v.showSettings.Set(!v.showSettings.Peek()) })
 		iconButton("questionmark.circle", icons.help, locales.Help).OnClick(func() {
 			v.showHelp.Set(!v.showHelp.Peek() || v.showSettings.Peek())
