@@ -140,3 +140,33 @@ func TestMarkerStandsOut(t *testing.T) {
 		}
 	}
 }
+
+func TestBreakPromptOpensTheMoves(t *testing.T) {
+	opened, open := 0, openMoves
+	openMoves = func(*app) { opened++ }
+	defer func() { openMoves = open }()
+	a, _ := newPanelTestApp(t)
+	defer a.pomodoro.Stop()
+	a.pomodoro.Start(30)
+	finishCountdown(a.pomodoro)
+	tt := newPromptTester(t, a, float32(promptHeight("")))
+	for locale, labels := range map[string][]string{
+		"en": {"Skip", "Exercise", "Start break"}, "zh-Hans": {"跳过", "跟练", "开始休息"},
+	} {
+		tt.SetLocale(locale)
+		tt.Frame()
+		for _, label := range labels {
+			if r, ok := tt.Find(label); !ok || r.X < 20 || r.X+r.W > promptWidth-20 {
+				t.Errorf("%s does not fit: %+v, found %v", label, r, ok)
+			}
+		}
+	}
+	tt.SetLocale("zh-Hans")
+	tt.Frame()
+	if err := tt.Click("跟练"); err != nil {
+		t.Fatal(err)
+	}
+	if phase := a.pomodoro.Snapshot().Phase; phase != phaseBreak || opened != 1 {
+		t.Fatalf("phase = %v, exercises opened %d times", phase, opened)
+	}
+}

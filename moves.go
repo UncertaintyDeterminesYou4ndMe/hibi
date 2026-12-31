@@ -31,6 +31,9 @@ var marker = s.LightDark(markerLight, markerDark)
 
 var markerLight, markerDark = s.Hex("#D5650F"), s.Hex("#F5842B")
 
+// openMoves is app.openMoves; tests replace it.
+var openMoves = (*app).openMoves
+
 // openMoves shows the window of the desk exercises. It stays above other
 // windows, so that the user can read on while following. Main thread only.
 //

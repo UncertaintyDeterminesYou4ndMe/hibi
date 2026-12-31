@@ -407,5 +407,7 @@
   "movesHeels": "Heels",
   "movesHeelsHow": "Keep the balls of your feet on the floor. As a bead enters the ring, raise both heels. It has no end: follow while you work.",
   "movesHeelsUp": "Both heels",
-  "movesHeelsMark": "Up"
+  "movesHeelsMark": "Up",
+  "movesShort": "Exercise",
+  "breakWithMoves": "Start the break and follow an exercise in your chair"
 }

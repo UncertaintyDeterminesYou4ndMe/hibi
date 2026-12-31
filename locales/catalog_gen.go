@@ -1857,3 +1857,27 @@ func MovesHeelsMark() string {
 func (msgs Messages) MovesHeelsMark() string {
 	return Catalog.Format(msgs.locale, "movesHeelsMark", nil)
 }
+
+// MovesShort says "Exercise"
+// in the language the app shows.
+func MovesShort() string {
+	return Catalog.Say("movesShort", nil)
+}
+
+// MovesShort says "Exercise"
+// in the language of msgs.
+func (msgs Messages) MovesShort() string {
+	return Catalog.Format(msgs.locale, "movesShort", nil)
+}
+
+// BreakWithMoves says "Start the break and follow an exercise in your chair"
+// in the language the app shows.
+func BreakWithMoves() string {
+	return Catalog.Say("breakWithMoves", nil)
+}
+
+// BreakWithMoves says "Start the break and follow an exercise in your chair"
+// in the language of msgs.
+func (msgs Messages) BreakWithMoves() string {
+	return Catalog.Format(msgs.locale, "breakWithMoves", nil)
+}

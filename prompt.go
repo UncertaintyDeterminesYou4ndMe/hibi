@@ -44,10 +44,15 @@ func (a *app) breakPromptView() {
 			}
 			ui.Text(func() string { return locales.PromptRest(breakMinutes) }).Style(note)
 		})
-		// The main action last, filled; skipping beside it, quieter.
+		// The main action last, filled; skipping and the desk exercises, for
+		// who cannot get up now, beside it, quieter.
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Padding(12, 0, 0, 0)).Children(func() {
-			half := s.Of(s.Grow(1), s.Basis(0))
+			half := s.Of(s.Grow(1), s.Basis(0), s.Padding(0, 6)) // "Start break" on one line
 			labelButton(locales.Skip, secondary).Tooltip(locales.SkipBreak).OnClick(a.pomodoro.Skip).Style(half)
+			labelButton(locales.MovesShort, secondary).Tooltip(locales.BreakWithMoves).OnClick(func() {
+				a.pomodoro.StartBreak() // closes the prompt
+				openMoves(a)
+			}).Style(half)
 			labelButton(locales.StartBreak, primary).OnClick(a.pomodoro.StartBreak).Style(half)
 		})
 	})

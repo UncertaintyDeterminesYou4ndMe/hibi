@@ -151,5 +151,7 @@
   "movesHeels": "踮脚跟",
   "movesHeelsHow": "前脚掌不离地，豆子进圈就抬起两只脚跟。不限时长，可以边工作边跟。",
   "movesHeelsUp": "抬起脚跟",
-  "movesHeelsMark": "踮"
+  "movesHeelsMark": "踮",
+  "movesShort": "跟练",
+  "breakWithMoves": "开始休息，坐着跟练"
 }
